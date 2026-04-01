@@ -39,7 +39,11 @@ namespace CIS.Infrastructure.Persistence
                 .HasOne(v => v.User)
                 .WithMany(u => u.Votes)
                 .HasForeignKey(v => v.UserId)
+<<<<<<< HEAD
                 .OnDelete(DeleteBehavior.Restrict);
+=======
+                .OnDelete(DeleteBehavior.NoAction);
+>>>>>>> origin/main
 
             mb.Entity<Vote>()
                 .HasOne(v => v.Idea)
