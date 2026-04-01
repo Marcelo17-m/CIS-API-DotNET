@@ -39,8 +39,12 @@ builder.Services.AddOpenApi(options =>
 
     options.AddOperationTransformer((operation, context, ct) =>
     {
-        var hasAuthorize = context.Description.ActionDescriptor.EndpointMetadata
-            .OfType<AuthorizeAttribute>().Any();
+        var descriptor = context.Description.ActionDescriptor
+            as Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor;
+
+        var hasAuthorize =
+            descriptor?.MethodInfo.GetCustomAttributes(true).OfType<AuthorizeAttribute>().Any() == true ||
+            descriptor?.ControllerTypeInfo.GetCustomAttributes(true).OfType<AuthorizeAttribute>().Any() == true;
 
         if (hasAuthorize)
         {
