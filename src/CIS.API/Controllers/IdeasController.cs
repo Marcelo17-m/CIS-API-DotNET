@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CIS.WebAPI.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/v1/[controller]")]
     public class IdeasController : ControllerBase
     {
         private readonly IIdeaService _ideaService;
