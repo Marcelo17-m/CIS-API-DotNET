@@ -1,0 +1,6 @@
+@CIS.WebAPI_HostAddress = http://localhost:5229
+
+GET {{CIS.WebAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
