@@ -1,0 +1,9 @@
+using CIS.Application.DTOs;
+
+namespace CIS.Application.Interfaces
+{
+    public interface ITopicService
+    {
+        Task<TopicDto?> GetTopicExampleAsync(int id);
+    }
+}
