@@ -7,7 +7,7 @@ using System.Security.Claims;
 namespace CIS.WebAPI.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/v1/[controller]")]
     public class VotesController : ControllerBase
     {
         private readonly IVoteService _voteService;
