@@ -21,6 +21,9 @@ namespace CIS.Infrastructure.Persistence
                 .ToTable("users");
 
             mb.Entity<Topic>()
+        .       ToTable("topics");
+        
+            mb.Entity<Topic>()
                 .HasOne(t => t.Author)
                 .WithMany(u => u.Topics)
                 .HasForeignKey(t => t.AuthorId);
