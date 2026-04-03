@@ -26,6 +26,9 @@ namespace CIS.WebAPI.Controllers
 
         [HttpPost]
         [Authorize]
+        [ProducesResponseType(typeof(TopicResponse), 201)]
+        [ProducesResponseType(400)]                         
+        [ProducesResponseType(401)]                         
         public async Task<ActionResult<TopicResponse>> CreateTopic([FromBody] TopicRequest request)
         {
             // Validar ModelState (ECIS-TOPIC-001, ECIS-TOPIC-002, ECIS-TOPIC-003)
