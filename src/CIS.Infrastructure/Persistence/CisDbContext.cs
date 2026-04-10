@@ -35,16 +35,21 @@ namespace CIS.Infrastructure.Persistence
                 .WithMany(t => t.Ideas)
                 .HasForeignKey(i => i.TopicId);
 
-            mb.Entity<Vote>()
-                .HasOne(v => v.User)
-                .WithMany(u => u.Votes)
-                .HasForeignKey(v => v.UserId)
-                .OnDelete(DeleteBehavior.Restrict);
+            mb.Entity<Vote>(entity =>
+            {
+                entity.HasKey(v => v.Id);
 
-            mb.Entity<Vote>()
-                .HasOne(v => v.Idea)
-                .WithMany(i => i.Votes)
-                .HasForeignKey(v => v.IdeaId);
+                entity.HasIndex(v=> new { v.UserId, v.IdeaId }).IsUnique();
+                entity.HasOne(v => v.User)
+                    .WithMany(u => u.Votes)
+                    .HasForeignKey(v => v.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(v => v.Idea)
+                    .WithMany(i => i.Votes)
+                    .HasForeignKey(v => v.IdeaId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
         }
     }
 }

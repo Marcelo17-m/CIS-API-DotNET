@@ -1,5 +1,6 @@
 using CIS.Domain.Interfaces;
 using CIS.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace CIS.Infrastructure.Repositories
 {
@@ -12,6 +13,28 @@ namespace CIS.Infrastructure.Repositories
             _context = context;
         }
 
-        public Task<T?> GetByIdExampleAsync(int id) => throw new NotImplementedException();
+        public async Task<T?> GetByIdAsync(int id) => 
+            await _context.Set<T>().FindAsync(id);
+
+        public async Task<IEnumerable<T>> GetAllAsync() =>
+            await _context.Set<T>().ToListAsync();
+
+        public async Task AddAsync(T entity)
+        {
+            await _context.Set<T>().AddAsync(entity);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task UpdateAsync(T entity)
+        {
+            _context.Set<T>().Update(entity);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task DeleteAsync(T entity)
+        {
+            _context.Set<T>().Remove(entity);
+            await _context.SaveChangesAsync();
+        }
     }
 }
