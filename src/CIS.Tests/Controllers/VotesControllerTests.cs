@@ -12,17 +12,18 @@ namespace CIS.Tests.Controllers
     public class VotesControllerTests
     {
         private readonly Mock<IVoteService> _mockService = new();
+        private const string TestUserId = "user-guid-123";
 
-        private static VotesController BuildControllerWithUser(IVoteService service, int userId)
+        private VotesController BuildControllerWithUser()
         {
-            var controller = new VotesController(service);
+            var controller = new VotesController(_mockService.Object);
             controller.ControllerContext = new ControllerContext
             {
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
                     [
-                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())
+                        new Claim(ClaimTypes.NameIdentifier, TestUserId)
                     ], "test"))
                 }
             };
@@ -30,31 +31,53 @@ namespace CIS.Tests.Controllers
         }
 
         [Fact]
-        public async Task GetVoteExample_WhenFound_ReturnsOk()
+        public async Task CastVote_WhenNew_ReturnsOkCreated()
         {
-            _mockService.Setup(s => s.GetVoteExampleAsync(1, 42))
-                .ReturnsAsync(new VoteDto { IdeaId = 1, UserId = 42 });
+            var expected = new VoteResultDto { Action = "created", IdeaId = 1, AggregateScore = 1};
+            _mockService.Setup(s => s.CastVoteAsync(1, TestUserId, 1))
+                .ReturnsAsync(expected);
 
-            var controller = BuildControllerWithUser(_mockService.Object, 42);
-
-            var result = await controller.GetVoteExample(1);
+            var result = await BuildControllerWithUser().CastVote(1, new CastVoteDto { Value = 1 });
 
             var ok = Assert.IsType<OkObjectResult>(result.Result);
-            var vote = Assert.IsType<VoteDto>(ok.Value);
-            Assert.Equal(1, vote.IdeaId);
+            Assert.Equal(expected, ok.Value);
         }
 
         [Fact]
-        public async Task GetVoteExample_WhenNotFound_ReturnsNotFound()
+        public async Task CastVote_SameVoteAgain_ReturnsOkRetracted()
         {
-            _mockService.Setup(s => s.GetVoteExampleAsync(99, 42))
-                .ReturnsAsync((VoteDto?)null);
+            var expected = new VoteResultDto { Action = "retracted", IdeaId = 1, AggregateScore = 0};
+            _mockService.Setup(s => s.CastVoteAsync(1, TestUserId, 1))
+                .ReturnsAsync(expected);
 
-            var controller = BuildControllerWithUser(_mockService.Object, 42);
+            var result = await BuildControllerWithUser().CastVote(1, new CastVoteDto { Value = 1 });
 
-            var result = await controller.GetVoteExample(99);
+            var ok = Assert.IsType<OkObjectResult>(result.Result);
+            Assert.Equal(expected, ok.Value);
+        }
 
-            Assert.IsType<NotFoundResult>(result.Result);
+        [Fact]
+        public async Task CastVote_DifferentVote_ReturnsOkCreated()
+        {
+            var expected = new VoteResultDto { Action = "updated", IdeaId = 1, AggregateScore = -1};
+            _mockService.Setup(s => s.CastVoteAsync(1, TestUserId, -1))
+                .ReturnsAsync(expected);
+
+            var result = await BuildControllerWithUser().CastVote(1, new CastVoteDto { Value = -1 });
+
+            var ok = Assert.IsType<OkObjectResult>(result.Result);
+            Assert.Equal(expected, ok.Value);
+        }
+
+        [Fact]
+        public async Task CastVote_InvalidValue_ReturnsBadRequest()
+        {
+            _mockService.Setup(s => s.CastVoteAsync(1, TestUserId, 5))
+                .ThrowsAsync(new ArgumentException("Vote value must be either 1 or -1."));
+
+            var result = await BuildControllerWithUser().CastVote(1, new CastVoteDto { Value = 5 });
+
+            Assert.IsType<BadRequestObjectResult>(result.Result);
         }
     }
 }
