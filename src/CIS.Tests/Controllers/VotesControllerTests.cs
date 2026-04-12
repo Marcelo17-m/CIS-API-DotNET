@@ -79,5 +79,18 @@ namespace CIS.Tests.Controllers
 
             Assert.IsType<BadRequestObjectResult>(result.Result);
         }
+
+        [Fact]
+        public async Task GetVoteSummary_ReturnsOkWithSummary()
+        {
+            var expected = new VoteSummaryDto { Upvotes = 5, Downvotes = 2 };
+            _mockService.Setup(s => s.GetVoteSummaryAsync(1))
+                .ReturnsAsync(expected);
+
+            var result = await BuildControllerWithUser().GetVoteSummary(1);
+
+            var ok = Assert.IsType<OkObjectResult>(result.Result);
+            Assert.Equal(expected, ok.Value);
+        }
     }
 }

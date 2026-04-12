@@ -8,7 +8,7 @@ namespace CIS.Domain.Entities
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public int TopicId { get; set; }
         public virtual Topic? Topic { get; set; }
-        public int AuthorId { get; set; }
+        public string AuthorId { get; set; } = string.Empty;
         public virtual User? Author { get; set; }
         public virtual ICollection<Vote> Votes { get; set; } = new List<Vote>();
     }

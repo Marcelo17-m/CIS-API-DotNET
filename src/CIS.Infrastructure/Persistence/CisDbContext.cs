@@ -14,8 +14,6 @@ namespace CIS.Infrastructure.Persistence
 
         protected override void OnModelCreating(ModelBuilder mb)
         {
-            mb.Entity<Vote>()
-                .HasKey(v => new { v.UserId, v.IdeaId });
 
             mb.Entity<User>()
                 .ToTable("users");
