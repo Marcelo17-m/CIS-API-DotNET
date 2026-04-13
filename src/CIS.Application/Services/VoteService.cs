@@ -63,5 +63,16 @@ namespace CIS.Application.Services
                 AggregateScore = score
             };
         }
+
+        public async Task<VoteSummaryDto> GetVoteSummaryAsync(int ideaId)
+        {
+            var (upvotes, downvotes) = await _voteRepo.GetCountsByIdeaAsync(ideaId);
+
+            return new VoteSummaryDto
+            {
+                Upvotes = upvotes,
+                Downvotes = downvotes
+            };
+        }
     }
 }

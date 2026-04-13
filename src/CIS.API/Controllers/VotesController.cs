@@ -8,7 +8,6 @@ namespace CIS.WebAPI.Controllers
 {
     [ApiController]
     [Route("api/v1/ideas/{ideaId}/vote")]
-    [Authorize]
     public class VotesController : ControllerBase
     {
         private readonly IVoteService _voteService;
@@ -18,7 +17,15 @@ namespace CIS.WebAPI.Controllers
             _voteService = voteService;
         }
 
+        [HttpGet]
+        public async Task<ActionResult<VoteSummaryDto>> GetVoteSummary(int ideaId)
+        {
+            var summary = await _voteService.GetVoteSummaryAsync(ideaId);
+            return Ok(summary);
+        }
+
         [HttpPost]
+        [Authorize]
         public async Task<ActionResult<VoteResultDto>> CastVote(int ideaId, [FromBody] CastVoteDto dto)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
