@@ -6,5 +6,6 @@ namespace CIS.Domain.Interfaces
     {
         Task<Vote?> GetByIdeaAndUserAsync(string userId, int ideaId);
         Task<int> GetScoreByIdeaAsync(int ideaId);
+        Task<(int Upvotes, int Downvotes)> GetCountsByIdeaAsync(int ideaId);
     }
 }

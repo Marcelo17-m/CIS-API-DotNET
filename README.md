@@ -71,9 +71,13 @@ Client → .NET API (JwtAuthMiddleware)
 | `401` | Missing / invalid / expired token |
 | `403` | Token valid but user account is inactive |
 
-## Configuration
+## Configuration & Architecture
 
-`src/CIS.API/appsettings.json` contains the sections to configure:
+The application is configured primarily through `appsettings.json` and the `Program.cs` middleware pipeline.
+
+### Application Configuration
+
+The `src/CIS.API/appsettings.json` file contains the essential settings for the API:
 
 ```json
 {
@@ -89,9 +93,80 @@ Client → .NET API (JwtAuthMiddleware)
 }
 ```
 
-- **CisDatabase** — shared MySQL database (Topics, Ideas, Votes tables)
-- **Jwt.Secret** — must match `jwt.secret` in the Java API's `application.properties`
-- **UsersApi.BaseUrl** — base URL of the Java Users API used to validate tokens
+- **CisDatabase**: MySQL connection string. Documentation and standard environments target port **3307**.
+- **Jwt.Secret**: The symmetric key used to validate the signature of incoming JWT tokens. This **must** match the secret used by the Java Users API.
+- **UsersApi.BaseUrl**: The URL of the Java-based microservice responsible for user management.
+
+### Middleware Pipeline
+
+The Request Processing Pipeline in `Program.cs` follows a specific order to ensure security and proper routing:
+
+1.  **OpenAPI & Scalar**: `app.MapOpenApi()` and `app.MapScalarApiReference()` expose the interactive documentation at `/scalar/v1`.
+2.  **HTTPS Redirection**: `app.UseHttpsRedirection()` ensures all traffic is encrypted.
+3.  **Authentication**: `app.UseAuthentication()` identifies the user by validating the JWT token provided in the `Authorization` header.
+4.  **Authorization**: `app.UseAuthorization()` verifies if the identified user has the required permissions to access the resource (e.g., checking for `[Authorize]` attributes on controllers).
+5.  **Controller Mapping**: `app.MapControllers()` routes the request to the appropriate action.
+
+### Security — JWT Authentication & Tokens
+
+The API uses **JWT (JSON Web Tokens)** for stateless authentication.
+
+- **Source**: Tokens are issued by the **Java Users API** (`POST /api/v1/auth/login`).
+- **Authorization Header**: Clients must send the token as a Bearer token: `Authorization: Bearer <token>`.
+- **Validation**: The .NET API validates the token's signature using the shared `Jwt.Secret`, checks the expiration (`exp`), and ensures it hasn't been tampered with.
+
+### Database Connections
+
+The API uses **Entity Framework Core (EF Core)** with the **Pomelo.EntityFrameworkCore.MySql** provider to connect to a shared MySQL database.
+
+- **Code First**: The database schema is managed through C# migrations.
+- **Detailed Instructions**: For a full guide on how to add migrations, update the database, and handle common issues, see the **[DATABASE_GUIDE.md](DATABASE_GUIDE.md)** at the root of the project.
+
+### Deep Dive: Technical Implementation
+
+This section explains how the components are wired together in the C# code.
+
+#### 1. Accessing Configuration Variables
+The application uses the `IConfiguration` service (built into `WebApplicationBuilder`) to access settings from `appsettings.json`.
+
+*   **Database**: `var connectionString = builder.Configuration.GetConnectionString("CisDatabase");`
+*   **Keys/Secrets**: `builder.Configuration["Jwt:Secret"]`
+*   **External APIs**: `builder.Configuration["UsersApi:BaseUrl"]`
+
+#### 2. Database Connection Setup
+In `Program.cs`, the database is configured using the **Pomelo MySQL provider**:
+
+```csharp
+builder.Services.AddDbContext<CisDbContext>(options =>
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+```
+This registers `CisDbContext` in the Dependency Injection container, allowing it to be injected into repositories.
+
+#### 3. JWT Middleware Configuration
+Authentication is configured to expect a Bearer token in the header. The middleware validates the token's lifetime and its cryptographic signature:
+
+```csharp
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options => {
+        options.TokenValidationParameters = new TokenValidationParameters {
+            ValidateIssuer = false, // Shared across microservices
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Secret"]!))
+        };
+    });
+```
+
+#### 4. Accessing Token Data (Claims)
+Once a request is authenticated, the middleware populates the `HttpContext.User` property (a `ClaimsPrincipal`). You can access user data (like the `UserId`) inside any Controller:
+
+```csharp
+// Example in VotesController.cs
+var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+if (userId is null) return Unauthorized();
+```
+*   `ClaimTypes.NameIdentifier`: Maps to the `sub` (subject) claim in the JWT token issued by the Java API, containing the unique `UserId`.
 
 ## Project Structure
 
