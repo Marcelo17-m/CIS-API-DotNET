@@ -255,4 +255,3 @@ dotnet test src/CIS.sln
 
 # Log of Changes
 - **V1.0. March 2026**: Initial Version (StarCraft - Bryan Steven Gaitan Echeverry)
-- **V1.1. April 2026**: Topic creation endpoint with JWT integration (Florencia Araceli Nina)
