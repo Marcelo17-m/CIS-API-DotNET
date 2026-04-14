@@ -2,6 +2,7 @@ using CIS.Application.DTOs;
 using CIS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace CIS.WebAPI.Controllers
 {
@@ -20,7 +21,10 @@ namespace CIS.WebAPI.Controllers
         public async Task<ActionResult<TopicDto>> GetTopicExample(int id)
         {
             var result = await _topicService.GetTopicExampleAsync(id);
-            if (result == null) return NotFound();
+
+            if (result == null)
+                return NotFound();
+
             return Ok(result);
         }
 
@@ -31,6 +35,7 @@ namespace CIS.WebAPI.Controllers
         [ProducesResponseType(401)]
         public async Task<ActionResult<TopicResponse>> CreateTopic([FromBody] TopicRequest request)
         {
+            // Validación de modelo
             if (!ModelState.IsValid)
             {
                 var errors = ModelState.Values
@@ -40,9 +45,16 @@ namespace CIS.WebAPI.Controllers
                 return BadRequest(new { errors });
             }
 
-            string authorId = "4089ee92-08c2-4fef-8f43-c8e1d19b4e2c"; //temporary
+            // Obtener usuario desde JWT (claim "sub")
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            var result = await _topicService.CreateTopicAsync(request, authorId);
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Unauthorized(new { message = "Invalid or missing token" });
+            }
+
+            // Crear topic con usuario autenticado
+            var result = await _topicService.CreateTopicAsync(request, userId);
 
             return CreatedAtAction(nameof(GetTopicExample), new { id = result.Id }, result);
         }
