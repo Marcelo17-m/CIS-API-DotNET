@@ -25,6 +25,7 @@ Default port: `http://localhost:5229`
 | Method | URL | Auth required | Description |
 |--------|-----|:---:|-------------|
 | `GET` | `/api/v1/health` | No | API & Database health check |
+| `POST` | `/api/v1/topics` | **Yes** | Create a topic |
 | `GET` | `/api/v1/topics/{id}` | No | Get topic by ID _(example)_ |
 | `GET` | `/api/v1/ideas/{id}` | No | Get idea by ID _(example)_ |
 | `GET` | `/api/v1/votes/ideas/{ideaId}` | **Yes** | Get vote _(example)_ |
@@ -34,7 +35,6 @@ Default port: `http://localhost:5229`
 
 | Method | URL | Auth required | Description |
 |--------|-----|:---:|-------------|
-| `POST` | `/api/v1/topics` | **Yes** | Create a topic |
 | `PUT` | `/api/v1/topics/{id}` | **Yes** | Update a topic |
 | `DELETE` | `/api/v1/topics/{id}` | **Yes** | Delete a topic |
 | `POST` | `/api/v1/topics/{topicId}/ideas` | **Yes** | Create an idea under a topic |
@@ -62,6 +62,7 @@ Client → .NET API (JwtAuthMiddleware)
            ↓  validates JWT signature & expiry
            ↓  checks user exists and is active  →  Java Users API
         ✓ proceed  /  401 Unauthorized  /  403 Forbidden
+
 ```
 
 ### Error responses
@@ -114,6 +115,46 @@ The API uses **JWT (JSON Web Tokens)** for stateless authentication.
 - **Source**: Tokens are issued by the **Java Users API** (`POST /api/v1/auth/login`).
 - **Authorization Header**: Clients must send the token as a Bearer token: `Authorization: Bearer <token>`.
 - **Validation**: The .NET API validates the token's signature using the shared `Jwt.Secret`, checks the expiration (`exp`), and ensures it hasn't been tampered with.
+
+### Topic Creation (JWT Integration)
+
+The `POST /api/v1/topics` endpoint uses the authenticated user from the JWT token.
+
+- The `sub` claim from the token is mapped to `ClaimTypes.NameIdentifier`
+- This value is extracted inside the controller using:
+
+```csharp
+var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+````
+
+* The extracted `userId` is used as the `AuthorId` when creating the topic
+* No hardcoded values are used
+
+### Example Request
+
+```bash
+curl -X POST http://localhost:5229/api/v1/topics \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "New Topic",
+    "description": "Example description"
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "id": 1,
+  "title": "New Topic",
+  "description": "Example description",
+  "createdAt": "2026-04-14T02:28:18Z",
+  "authorId": "user-id-from-token"
+}
+```
+
+---
 
 ### Database Connections
 
@@ -214,3 +255,4 @@ dotnet test src/CIS.sln
 
 # Log of Changes
 - **V1.0. March 2026**: Initial Version (StarCraft - Bryan Steven Gaitan Echeverry)
+- **V1.1. April 2026**: Topic creation endpoint with JWT integration (Florencia Araceli Nina)
