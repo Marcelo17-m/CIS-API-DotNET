@@ -7,7 +7,7 @@ using System.Security.Claims;
 namespace CIS.WebAPI.Controllers
 {
     [ApiController]
-    [Route("api/v1/[controller]")]
+    [Route("api/v1/ideas/{ideaId}/vote")]
     public class VotesController : ControllerBase
     {
         private readonly IVoteService _voteService;
@@ -17,14 +17,45 @@ namespace CIS.WebAPI.Controllers
             _voteService = voteService;
         }
 
-        [HttpGet("ideas/{ideaId}")]
-        [Authorize]
-        public async Task<ActionResult<VoteDto>> GetVoteExample(int ideaId)
+        [HttpGet]
+        public async Task<ActionResult<VoteSummaryDto>> GetVoteSummary(int ideaId)
         {
-            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0");
-            var result = await _voteService.GetVoteExampleAsync(ideaId, userId);
-            if (result == null) return NotFound();
-            return Ok(result);
+            var summary = await _voteService.GetVoteSummaryAsync(ideaId);
+            return Ok(summary);
+        }
+
+        [HttpPost]
+        [Authorize]
+        public async Task<ActionResult<VoteResultDto>> CastVote(int ideaId, [FromBody] CastVoteDto dto)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId is null)
+            {
+                return Unauthorized();
+            }
+
+            try
+            {
+                var result = await _voteService.CastVoteAsync(ideaId, userId, dto.Value);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return UnprocessableEntity(ex.Message);
+            }
+            catch (Exception)
+            {
+                // Log the exception (not implemented here)
+                return StatusCode(500, "An error occurred while processing your vote.");
+            }
         }
     }
 }
