@@ -6,18 +6,37 @@ using System.Security.Claims;
 
 namespace CIS.WebAPI.Controllers
 {
+    /// <summary>
+    /// Controller responsible for managing Topics operations.
+    /// Provides endpoints for retrieving and creating topics.
+    /// </summary>
     [ApiController]
     [Route("api/v1/[controller]")]
     public class TopicsController : ControllerBase
     {
         private readonly ITopicService _topicService;
 
+        /// <summary>
+        /// Initializes a new instance of the TopicsController.
+        /// </summary>
+        /// <param name="topicService">Service used to handle topic business logic.</param>
         public TopicsController(ITopicService topicService)
         {
             _topicService = topicService;
         }
 
+        #region Queries
+
+        /// <summary>
+        /// Retrieves a topic by its unique identifier.
+        /// </summary>
+        /// <param name="id">Topic identifier.</param>
+        /// <returns>
+        /// Returns 200 OK with the topic if found, otherwise 404 Not Found.
+        /// </returns>
         [HttpGet("{id}")]
+        [ProducesResponseType(typeof(TopicDto), 200)]
+        [ProducesResponseType(404)]
         public async Task<ActionResult<TopicDto>> GetTopicExample(int id)
         {
             var result = await _topicService.GetTopicExampleAsync(id);
@@ -28,6 +47,18 @@ namespace CIS.WebAPI.Controllers
             return Ok(result);
         }
 
+        #endregion
+
+        #region Commands
+
+        /// <summary>
+        /// Creates a new topic for the authenticated user.
+        /// The author is extracted from the JWT "sub" claim.
+        /// </summary>
+        /// <param name="request">Topic creation payload containing title and description.</param>
+        /// <returns>
+        /// Returns 201 Created with the created topic, or 400/401 in case of validation or authentication errors.
+        /// </returns>
         [HttpPost]
         [Authorize]
         [ProducesResponseType(typeof(TopicResponse), 201)]
@@ -35,7 +66,6 @@ namespace CIS.WebAPI.Controllers
         [ProducesResponseType(401)]
         public async Task<ActionResult<TopicResponse>> CreateTopic([FromBody] TopicRequest request)
         {
-            // Validación de modelo
             if (!ModelState.IsValid)
             {
                 var errors = ModelState.Values
@@ -45,7 +75,6 @@ namespace CIS.WebAPI.Controllers
                 return BadRequest(new { errors });
             }
 
-            // Obtener usuario desde JWT (claim "sub")
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             if (string.IsNullOrEmpty(userId))
@@ -53,10 +82,11 @@ namespace CIS.WebAPI.Controllers
                 return Unauthorized(new { message = "Invalid or missing token" });
             }
 
-            // Crear topic con usuario autenticado
             var result = await _topicService.CreateTopicAsync(request, userId);
 
             return CreatedAtAction(nameof(GetTopicExample), new { id = result.Id }, result);
         }
+
+        #endregion
     }
 }

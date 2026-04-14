@@ -8,10 +8,17 @@ using Xunit;
 
 namespace CIS.Tests.Controllers
 {
+    /// <summary>
+    /// Unit tests for TopicsController.
+    /// Validates behavior for topic retrieval and creation endpoints.
+    /// </summary>
     public class TopicsControllerTests
     {
         private readonly Mock<ITopicService> _mockService = new();
 
+        /// <summary>
+        /// Validates that GetTopicExample returns 200 OK when topic exists.
+        /// </summary>
         [Fact]
         public async Task GetTopicExample_WhenFound_ReturnsOk()
         {
@@ -27,6 +34,9 @@ namespace CIS.Tests.Controllers
             Assert.Equal(1, topic.Id);
         }
 
+        /// <summary>
+        /// Validates that GetTopicExample returns 404 Not Found when topic does not exist.
+        /// </summary>
         [Fact]
         public async Task GetTopicExample_WhenNotFound_ReturnsNotFound()
         {
@@ -40,10 +50,12 @@ namespace CIS.Tests.Controllers
             Assert.IsType<NotFoundResult>(result.Result);
         }
 
+        /// <summary>
+        /// Validates that CreateTopic returns 201 Created when request is valid and user is authenticated.
+        /// </summary>
         [Fact]
         public async Task CreateTopic_WithValidRequest_ReturnsCreated()
         {
-            // Arrange
             var request = new TopicRequest
             {
                 Title = "Test Topic",
@@ -63,7 +75,6 @@ namespace CIS.Tests.Controllers
 
             var controller = new TopicsController(_mockService.Object);
 
-            // Simular usuario autenticado (JWT)
             var user = new ClaimsPrincipal(new ClaimsIdentity(new[]
             {
                 new Claim(ClaimTypes.NameIdentifier, "test-user-id")
@@ -77,15 +88,16 @@ namespace CIS.Tests.Controllers
                 }
             };
 
-            // Act
             var result = await controller.CreateTopic(request);
 
-            // Assert
             var created = Assert.IsType<CreatedAtActionResult>(result.Result);
             var topic = Assert.IsType<TopicResponse>(created.Value);
             Assert.Equal("Test Topic", topic.Title);
         }
 
+        /// <summary>
+        /// Validates that CreateTopic returns 401 Unauthorized when user is missing from JWT context.
+        /// </summary>
         [Fact]
         public async Task CreateTopic_WithoutUser_ReturnsUnauthorized()
         {
@@ -96,7 +108,6 @@ namespace CIS.Tests.Controllers
                 Title = "Test Topic"
             };
 
-            // Sin usuario en el contexto
             controller.ControllerContext = new ControllerContext
             {
                 HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext()
