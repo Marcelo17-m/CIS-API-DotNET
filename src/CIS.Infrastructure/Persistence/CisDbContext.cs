@@ -14,11 +14,12 @@ namespace CIS.Infrastructure.Persistence
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // Configuración de User
+            #region User configuration
             modelBuilder.Entity<User>()
                 .ToTable("users");
+            #endregion
 
-            // Configuración de Topic (tuya)
+            #region Topic configuration
             modelBuilder.Entity<Topic>(entity =>
             {
                 entity.ToTable("topics");
@@ -30,10 +31,11 @@ namespace CIS.Infrastructure.Persistence
                 entity.HasOne(t => t.Author)
                     .WithMany(u => u.Topics)
                     .HasForeignKey(t => t.AuthorId)
-                    .OnDelete(DeleteBehavior.Restrict);;
+                    .OnDelete(DeleteBehavior.Restrict);
             });
+            #endregion
 
-            // Configuración de Idea
+            #region Idea configuration
             modelBuilder.Entity<Idea>(entity =>
             {
                 entity.HasOne(i => i.Author)
@@ -43,8 +45,9 @@ namespace CIS.Infrastructure.Persistence
                     .WithMany(t => t.Ideas)
                     .HasForeignKey(i => i.TopicId);
             });
+            #endregion
 
-            // Configuración de Vote (de develop)
+            #region Vote configuration
             modelBuilder.Entity<Vote>(entity =>
             {
                 entity.HasKey(v => v.Id);
@@ -58,6 +61,7 @@ namespace CIS.Infrastructure.Persistence
                     .HasForeignKey(v => v.IdeaId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
+            #endregion
         }
     }
 }
