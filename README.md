@@ -29,6 +29,8 @@ Default port: `http://localhost:5229`
 | `GET` | `/api/v1/ideas/{id}` | No | Get idea by ID _(example)_ |
 | `GET` | `/api/v1/votes/ideas/{ideaId}` | **Yes** | Get vote _(example)_ |
 | `GET` | `/scalar/v1` | No | Scalar UI — interactive OpenAPI documentation and execution |
+| `POST` | `/api/v1/ideas/{ideaId}/vote` | **Yes** | Cast, update or retract a vote on an idea |
+| `PUT`  | `/api/v1/ideas/{ideaId}/vote` | **Yes** | Update an existing vote (creates if none exists) |
 
 ### Pending implementation
 
@@ -40,8 +42,6 @@ Default port: `http://localhost:5229`
 | `POST` | `/api/v1/topics/{topicId}/ideas` | **Yes** | Create an idea under a topic |
 | `PUT` | `/api/v1/ideas/{id}` | **Yes** | Update an idea |
 | `DELETE` | `/api/v1/ideas/{id}` | **Yes** | Delete an idea |
-| `POST` | `/api/v1/votes` | **Yes** | Cast a vote |
-| `DELETE` | `/api/v1/votes/{id}` | **Yes** | Remove a vote |
 
 > **How to authenticate:** call `POST /api/v1/auth/login` on the **Java Users API** to obtain a JWT token. In Scalar UI click the **Bearer** button at the top and paste the token — it will be sent automatically on all protected requests.
 
@@ -206,7 +206,7 @@ dotnet test src/CIS.sln
 | `HealthControllerTests` | DB connected → 200 Healthy |
 | `TopicsControllerTests` | Found → 200 OK, Not found → 404 |
 | `IdeasControllerTests` | Found → 200 OK, Not found → 404 |
-| `VotesControllerTests` | Found → 200 OK, Not found → 404 |
+| `VotesControllerTests` | Cast created → 200, retracted → 200, updated → 200, invalid value → 400, idea not found → 404, update existing → 200, update no existing → creates, same value → 422 |
 
 > These are skeleton tests following the example method pattern. Full coverage will be added as the business logic is implemented.
 
