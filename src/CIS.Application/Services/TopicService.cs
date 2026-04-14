@@ -15,21 +15,23 @@ namespace CIS.Application.Services
         }
 
         public Task<TopicDto?> GetTopicExampleAsync(int id)
-            => throw new NotImplementedException();
-
-        public async Task<TopicResponse> CreateTopicAsync(TopicRequest request, int authorId)
         {
-            
+            return Task.FromResult<TopicDto?>(null);
+        }
+
+        public async Task<TopicResponse> CreateTopicAsync(TopicRequest request, string authorId)
+        {
             var topic = new Topic
             {
                 Title = request.Title,
                 Description = request.Description ?? string.Empty,
+                CreatedAt = DateTime.UtcNow,
                 AuthorId = authorId,
-                CreatedAt = DateTime.UtcNow
+
+                Active = true
             };
 
             await _topicRepo.AddAsync(topic);
-            await _topicRepo.SaveChangesAsync();
 
             return new TopicResponse
             {

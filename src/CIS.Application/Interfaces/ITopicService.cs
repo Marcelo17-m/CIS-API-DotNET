@@ -6,6 +6,6 @@ namespace CIS.Application.Interfaces
     {
         Task<TopicDto?> GetTopicExampleAsync(int id);
 
-        Task<TopicResponse> CreateTopicAsync(TopicRequest request, int authorId);
+        Task<TopicResponse> CreateTopicAsync(TopicRequest request, string authorId);
     }
 }

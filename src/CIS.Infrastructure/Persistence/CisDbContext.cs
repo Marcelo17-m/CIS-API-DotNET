@@ -29,7 +29,8 @@ namespace CIS.Infrastructure.Persistence
                 entity.Property(t => t.Active).HasDefaultValue(true);
                 entity.HasOne(t => t.Author)
                     .WithMany(u => u.Topics)
-                    .HasForeignKey(t => t.AuthorId);
+                    .HasForeignKey(t => t.AuthorId)
+                    .OnDelete(DeleteBehavior.Restrict);;
             });
 
             // Configuración de Idea
