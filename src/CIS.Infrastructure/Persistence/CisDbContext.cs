@@ -12,42 +12,51 @@ namespace CIS.Infrastructure.Persistence
         public DbSet<Idea> Ideas { get; set; }
         public DbSet<Vote> Votes { get; set; }
 
-        protected override void OnModelCreating(ModelBuilder mb)
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            mb.Entity<Vote>()
-                .HasKey(v => new { v.UserId, v.IdeaId });
-
-            mb.Entity<User>()
+            // Configuración de User
+            modelBuilder.Entity<User>()
                 .ToTable("users");
 
-            mb.Entity<Topic>()
-        .       ToTable("topics");
-        
-            mb.Entity<Topic>()
-                .HasOne(t => t.Author)
-                .WithMany(u => u.Topics)
-                .HasForeignKey(t => t.AuthorId);
+            // Configuración de Topic (tuya)
+            modelBuilder.Entity<Topic>(entity =>
+            {
+                entity.ToTable("topics");
+                entity.HasKey(t => t.Id);
+                entity.Property(t => t.Title).HasMaxLength(200).IsRequired();
+                entity.Property(t => t.Description).IsRequired();
+                entity.Property(t => t.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+                entity.Property(t => t.Active).HasDefaultValue(true);
+                entity.HasOne(t => t.Author)
+                    .WithMany(u => u.Topics)
+                    .HasForeignKey(t => t.AuthorId);
+            });
 
-            mb.Entity<Idea>()
-                .HasOne(i => i.Author)
-                .WithMany(u => u.Ideas)
-                .HasForeignKey(i => i.AuthorId);
+            // Configuración de Idea
+            modelBuilder.Entity<Idea>(entity =>
+            {
+                entity.HasOne(i => i.Author)
+                    .WithMany(u => u.Ideas)
+                    .HasForeignKey(i => i.AuthorId);
+                entity.HasOne(i => i.Topic)
+                    .WithMany(t => t.Ideas)
+                    .HasForeignKey(i => i.TopicId);
+            });
 
-            mb.Entity<Idea>()
-                .HasOne(i => i.Topic)
-                .WithMany(t => t.Ideas)
-                .HasForeignKey(i => i.TopicId);
-
-            mb.Entity<Vote>()
-                .HasOne(v => v.User)
-                .WithMany(u => u.Votes)
-                .HasForeignKey(v => v.UserId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            mb.Entity<Vote>()
-                .HasOne(v => v.Idea)
-                .WithMany(i => i.Votes)
-                .HasForeignKey(v => v.IdeaId);
+            // Configuración de Vote (de develop)
+            modelBuilder.Entity<Vote>(entity =>
+            {
+                entity.HasKey(v => v.Id);
+                entity.HasIndex(v => new { v.UserId, v.IdeaId }).IsUnique();
+                entity.HasOne(v => v.User)
+                    .WithMany(u => u.Votes)
+                    .HasForeignKey(v => v.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(v => v.Idea)
+                    .WithMany(i => i.Votes)
+                    .HasForeignKey(v => v.IdeaId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
         }
     }
 }

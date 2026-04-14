@@ -4,6 +4,7 @@ namespace CIS.Application.Interfaces
 {
     public interface IVoteService
     {
-        Task<VoteDto?> GetVoteExampleAsync(int ideaId, int userId);
+        Task<VoteResultDto?> CastVoteAsync(int ideaId, string userId, int value);
+        Task<VoteSummaryDto> GetVoteSummaryAsync(int ideaId);
     }
 }
