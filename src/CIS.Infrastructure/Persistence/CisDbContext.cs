@@ -8,6 +8,7 @@ namespace CIS.Infrastructure.Persistence
         public CisDbContext(DbContextOptions<CisDbContext> options) : base(options) { }
 
         public DbSet<User> Users { get; set; }
+        
         public DbSet<Topic> Topics { get; set; }
         public DbSet<Idea> Ideas { get; set; }
         public DbSet<Vote> Votes { get; set; }
@@ -38,12 +39,34 @@ namespace CIS.Infrastructure.Persistence
             #region Idea configuration
             modelBuilder.Entity<Idea>(entity =>
             {
-                entity.HasOne(i => i.Author)
-                    .WithMany(u => u.Ideas)
-                    .HasForeignKey(i => i.AuthorId);
+                entity.ToTable("ideas");
+
+                entity.Property(i => i.Title)
+                    .IsRequired()
+                    .HasMaxLength(100);
+
+                entity.Property(i => i.Description)
+                    .IsRequired()
+                    .HasColumnName("Content"); 
+
+                entity.Property(i => i.CreatedAt)
+                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                entity.Property(i => i.AuthorId)
+                    .HasColumnName("UserId");
+                    
+                entity.Property(i => i.Active)
+                    .HasDefaultValue(true);
+
                 entity.HasOne(i => i.Topic)
                     .WithMany(t => t.Ideas)
-                    .HasForeignKey(i => i.TopicId);
+                    .HasForeignKey(i => i.TopicId) 
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(i => i.Author)
+                    .WithMany(t => t.Ideas)
+                    .HasForeignKey(i => i.AuthorId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
             #endregion
 

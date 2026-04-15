@@ -28,6 +28,7 @@ Default port: `http://localhost:5229`
 | `POST` | `/api/v1/topics` | **Yes** | Create a topic |
 | `GET` | `/api/v1/topics/{id}` | No | Get topic by ID _(example)_ |
 | `GET` | `/api/v1/ideas/{id}` | No | Get idea by ID _(example)_ |
+| `POST` | `/api/v1/ideas` | **Yes** | Create a new idea |
 | `GET` | `/api/v1/votes/ideas/{ideaId}` | **Yes** | Get vote _(example)_ |
 | `GET` | `/scalar/v1` | No | Scalar UI — interactive OpenAPI documentation and execution |
 
@@ -115,6 +116,51 @@ The API uses **JWT (JSON Web Tokens)** for stateless authentication.
 - **Source**: Tokens are issued by the **Java Users API** (`POST /api/v1/auth/login`).
 - **Authorization Header**: Clients must send the token as a Bearer token: `Authorization: Bearer <token>`.
 - **Validation**: The .NET API validates the token's signature using the shared `Jwt.Secret`, checks the expiration (`exp`), and ensures it hasn't been tampered with.
+
+### Idea Creation (JWT Integration)
+
+The `POST /api/v1/ideas` endpoint allows authenticated users to create ideas.
+
+- The `sub` claim from the JWT is mapped to `ClaimTypes.NameIdentifier`
+- This value is extracted inside the controller:
+
+var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+The extracted userId is used as the AuthorId when creating the idea
+The idea is stored with:
+- Title
+- Description
+- TopicId
+- CreatedAt (UTC)
+- Initial vote list (empty)
+
+### Example Request
+
+```bash
+    
+curl -X POST http://localhost:5229/api/v1/ideas \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "New Idea",
+    "description": "Idea description",
+    "topicId": 1
+  }'    
+
+```
+
+### Example Response
+
+```json
+{
+  "id": 1,
+  "title": "New Idea",
+  "description": "Idea description",
+  "topicId": 1,
+  "authorName": "user-id-from-token",
+  "voteCount": 0,
+  "createdAt": "2026-04-15T10:00:00Z"
+}
+```
 
 ### Topic Creation (JWT Integration)
 
