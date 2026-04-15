@@ -104,6 +104,7 @@ namespace CIS.Application.Services
             };
         }
 
+<<<<<<< HEAD
         #endregion
 
         #region Update Vote Logic
@@ -119,6 +120,8 @@ namespace CIS.Application.Services
         /// <returns>A <see cref="VoteResultDto"/> with the action taken and updated score.</returns>
         /// <exception cref="ArgumentException">Thrown when value is not +1 or -1.</exception>
         /// <exception cref="InvalidOperationException">Thrown when vote already has that value.</exception>
+=======
+>>>>>>> 4e60fd18fb6e67d2e40d196e5fa92df8fa8c7878
         public async Task<VoteResultDto?> UpdateVoteAsync(int ideaId, string userId, int newValue)
         {
             if (newValue != 1 && newValue != -1)
@@ -144,6 +147,9 @@ namespace CIS.Application.Services
                 AggregateScore = score
             };
         }
+<<<<<<< HEAD
         #endregion
+=======
+>>>>>>> 4e60fd18fb6e67d2e40d196e5fa92df8fa8c7878
     }
 }

@@ -94,6 +94,7 @@ namespace CIS.WebAPI.Controllers
             }
         }
 
+<<<<<<< HEAD
         #endregion
 
         #region Update Vote (PUT)
@@ -112,6 +113,8 @@ namespace CIS.WebAPI.Controllers
         /// 404 if the idea does not exist.
         /// 422 if the vote already has the same value.
         /// </returns>
+=======
+>>>>>>> 4e60fd18fb6e67d2e40d196e5fa92df8fa8c7878
         [HttpPut]
         [Authorize]
         public async Task<ActionResult<VoteResultDto>> UpdateVote(int ideaId, [FromBody] CastVoteDto dto)
@@ -145,6 +148,9 @@ namespace CIS.WebAPI.Controllers
                 return StatusCode(500, "An error occurred while processing your vote.");
             }
         }
+<<<<<<< HEAD
         #endregion
+=======
+>>>>>>> 4e60fd18fb6e67d2e40d196e5fa92df8fa8c7878
     }
 }
