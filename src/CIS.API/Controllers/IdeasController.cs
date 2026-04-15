@@ -56,7 +56,7 @@ namespace CIS.WebAPI.Controllers
                 return BadRequest(new { errors });
             }
 
-            string authorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            string authorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new InvalidOperationException("User ID claim is missing.");
 
             var result = await _ideaService.CreateIdeaAsync(request, authorId);
 
