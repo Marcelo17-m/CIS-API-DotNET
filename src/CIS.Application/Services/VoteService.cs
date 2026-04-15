@@ -74,5 +74,31 @@ namespace CIS.Application.Services
                 Downvotes = downvotes
             };
         }
+
+        public async Task<VoteResultDto?> UpdateVoteAsync(int ideaId, string userId, int newValue)
+        {
+            if (newValue != 1 && newValue != -1)
+                throw new ArgumentException("Vote value must be either 1 (upvote) or -1 (downvote).");
+
+            var existingVote = await _voteRepo.GetByIdeaAndUserAsync(userId, ideaId);
+            if (existingVote is null)
+                return await CastVoteAsync(ideaId, userId, newValue);
+
+            if (existingVote.Value == newValue)
+                throw new InvalidOperationException("Vote already has the same value. Use the DELETE to retract.");
+
+            existingVote.Value = newValue;
+            existingVote.VotedAt = DateTime.UtcNow;
+            await _voteRepo.UpdateAsync(existingVote);
+
+            var score = await _voteRepo.GetScoreByIdeaAsync(ideaId);
+
+            return new VoteResultDto
+            {
+                Action = "updated",
+                IdeaId = ideaId,
+                AggregateScore = score
+            };
+        }
     }
 }

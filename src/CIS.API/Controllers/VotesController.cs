@@ -57,5 +57,39 @@ namespace CIS.WebAPI.Controllers
                 return StatusCode(500, "An error occurred while processing your vote.");
             }
         }
+
+        [HttpPut]
+        [Authorize]
+        public async Task<ActionResult<VoteResultDto>> UpdateVote(int ideaId, [FromBody] CastVoteDto dto)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId is null)
+            {
+                return Unauthorized();
+            }
+
+            try
+            {
+                var result = await _voteService.UpdateVoteAsync(ideaId, userId, dto.Value);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return UnprocessableEntity(ex.Message);
+            }
+            catch (Exception)
+            {
+                // Log the exception (not implemented here)
+                return StatusCode(500, "An error occurred while processing your vote.");
+            }
+        }
     }
 }
