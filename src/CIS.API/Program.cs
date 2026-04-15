@@ -4,43 +4,66 @@ using CIS.Domain.Interfaces;
 using CIS.Infrastructure.Persistence;
 using CIS.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Scalar.AspNetCore;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
 
-// Swagger
-builder.Services.AddSwaggerGen(c =>
+// OpenAPI
+builder.Services.AddOpenApi(options =>
 {
-    c.SwaggerDoc("v1", new OpenApiInfo { Title = "CIS API", Version = "v1" });
-    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    options.AddDocumentTransformer((document, context, ct) =>
     {
-        Description = "JWT Authorization header using the Bearer scheme.",
-        Name = "Authorization",
-        In = ParameterLocation.Header,
-        Type = SecuritySchemeType.Http,
-        Scheme = "Bearer"
-    });
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
+        document.Info = new OpenApiInfo
         {
-            new OpenApiSecurityScheme
+            Title = "CIS API",
+            Version = "v1",
+            Description = "Topics, Ideas and Votes API — part of the CIS platform"
+        };
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            Description = "JWT token obtained from the Java Users API (POST /api/v1/auth/login)"
+        };
+        return Task.CompletedTask;
+    });
+
+    options.AddOperationTransformer((operation, context, ct) =>
+    {
+        var descriptor = context.Description.ActionDescriptor
+            as Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor;
+
+        var hasAuthorize =
+            descriptor?.MethodInfo.GetCustomAttributes(true).OfType<AuthorizeAttribute>().Any() == true ||
+            descriptor?.ControllerTypeInfo.GetCustomAttributes(true).OfType<AuthorizeAttribute>().Any() == true;
+
+        if (hasAuthorize)
+        {
+            operation.Security = [new OpenApiSecurityRequirement
             {
-                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
-            },
-            new string[] { }
+                [new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+                }] = Array.Empty<string>()
+            }];
         }
+        return Task.CompletedTask;
     });
 });
 
 // DB Context
+var connectionString = builder.Configuration.GetConnectionString("CisDatabase");
 builder.Services.AddDbContext<CisDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
 // Repositories
 builder.Services.AddScoped<ITopicRepository, TopicRepository>();
@@ -52,30 +75,28 @@ builder.Services.AddScoped<ITopicService, TopicService>();
 builder.Services.AddScoped<IIdeaService, IdeaService>();
 builder.Services.AddScoped<IVoteService, VoteService>();
 
-// JWT Auth Config
+// JWT Auth
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidateIssuer = true,
-            ValidateAudience = true,
+            ValidateIssuer = false,
+            ValidateAudience = false,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            ValidAudience = builder.Configuration["Jwt:Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"] ?? "SUPER_SECRET_KEY_PHASE_1"))
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Secret"]!))
         };
     });
 
 var app = builder.Build();
 
-// Config HTTP request pipeline
-if (app.Environment.IsDevelopment())
+app.MapOpenApi();
+app.MapScalarApiReference(options =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+    options.Title = "CIS API";
+    options.Theme = ScalarTheme.DeepSpace;
+});
 
 app.UseHttpsRedirection();
 app.UseAuthentication();

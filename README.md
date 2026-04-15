@@ -1,93 +1,303 @@
-# CIS-API-DotNet
+# Introduction
 
+This repository contains the **.NET CIS API**, part of the CIS (Collaborative Idea System) capstone platform built at Jala University.
 
+| Component | Tech | Responsibility |
+|---|---|---|
+| **cis-api-dotnet** | ASP.NET Core 9 (.NET 9) | Topics, Ideas, and Votes management |
 
-## Getting started
+# CIS API .NET (cis-api-dotnet)
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+An ASP.NET Core 9 Web API following Clean Architecture to manage Topics, Ideas, and Votes.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://gitlab.com/jala-university1/cohort-5/ES.CO.CSSD-232.GA.T1.26.M2/SD/starcraft/cis-api-dotnet.git
-git branch -M main
-git push -uf origin main
+## Build and Run
+```bash
+dotnet build src/CIS.sln
+dotnet run --project src/CIS.API/CIS.API.csproj
 ```
 
-## Integrate with your tools
+## Endpoints (Base Path: `/api/v1`)
 
-* [Set up project integrations](https://gitlab.com/jala-university1/cohort-5/ES.CO.CSSD-232.GA.T1.26.M2/SD/starcraft/cis-api-dotnet/-/settings/integrations)
+Default port: `http://localhost:5229`
 
-## Collaborate with your team
+### Available
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+| Method | URL | Auth required | Description |
+|--------|-----|:---:|-------------|
+| `GET` | `/api/v1/health` | No | API & Database health check |
+| `POST` | `/api/v1/topics` | **Yes** | Create a topic |
+| `GET` | `/api/v1/topics/{id}` | No | Get topic by ID _(example)_ |
+| `GET` | `/api/v1/ideas/{id}` | No | Get idea by ID _(example)_ |
+| `POST` | `/api/v1/ideas` | **Yes** | Create a new idea |
+| `GET` | `/api/v1/votes/ideas/{ideaId}` | **Yes** | Get vote _(example)_ |
+| `GET` | `/scalar/v1` | No | Scalar UI — interactive OpenAPI documentation and execution |
 
-## Test and Deploy
+### Pending implementation
 
-Use the built-in continuous integration in GitLab.
+| Method | URL | Auth required | Description |
+|--------|-----|:---:|-------------|
+| `PUT` | `/api/v1/topics/{id}` | **Yes** | Update a topic |
+| `DELETE` | `/api/v1/topics/{id}` | **Yes** | Delete a topic |
+| `POST` | `/api/v1/topics/{topicId}/ideas` | **Yes** | Create an idea under a topic |
+| `PUT` | `/api/v1/ideas/{id}` | **Yes** | Update an idea |
+| `DELETE` | `/api/v1/ideas/{id}` | **Yes** | Delete an idea |
+| `POST` | `/api/v1/votes` | **Yes** | Cast a vote |
+| `DELETE` | `/api/v1/votes/{id}` | **Yes** | Remove a vote |
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+> **How to authenticate:** call `POST /api/v1/auth/login` on the **Java Users API** to obtain a JWT token. In Scalar UI click the **Bearer** button at the top and paste the token — it will be sent automatically on all protected requests.
 
-***
+## Security — JWT Authentication
 
-# Editing this README
+All `POST`, `PUT`, and `DELETE` requests require a valid `Authorization` header:
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+```
+Authorization: Bearer <token>
+```
 
-## Suggestions for a good README
+The token is obtained from the **CIS Java API** (`POST /api/v1/auth/login`).
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### Validation flow
 
-## Name
-Choose a self-explaining name for your project.
+```
+Client → .NET API (JwtAuthMiddleware)
+           ↓  validates JWT signature & expiry
+           ↓  checks user exists and is active  →  Java Users API
+        ✓ proceed  /  401 Unauthorized  /  403 Forbidden
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+```
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+### Error responses
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+| HTTP | Cause |
+|------|-------|
+| `401` | Missing / invalid / expired token |
+| `403` | Token valid but user account is inactive |
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## Configuration & Architecture
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+The application is configured primarily through `appsettings.json` and the `Program.cs` middleware pipeline.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+### Application Configuration
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+The `src/CIS.API/appsettings.json` file contains the essential settings for the API:
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+```json
+{
+  "ConnectionStrings": {
+    "CisDatabase": "Server=...;Port=...;Database=sd3;User=...;Password=..."
+  },
+  "Jwt": {
+    "Secret": "<same secret as the Java API>"
+  },
+  "UsersApi": {
+    "BaseUrl": "http://localhost:8080"
+  }
+}
+```
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+- **CisDatabase**: MySQL connection string. Documentation and standard environments target port **3307**.
+- **Jwt.Secret**: The symmetric key used to validate the signature of incoming JWT tokens. This **must** match the secret used by the Java Users API.
+- **UsersApi.BaseUrl**: The URL of the Java-based microservice responsible for user management.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+### Middleware Pipeline
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+The Request Processing Pipeline in `Program.cs` follows a specific order to ensure security and proper routing:
 
-## License
-For open source projects, say how it is licensed.
+1.  **OpenAPI & Scalar**: `app.MapOpenApi()` and `app.MapScalarApiReference()` expose the interactive documentation at `/scalar/v1`.
+2.  **HTTPS Redirection**: `app.UseHttpsRedirection()` ensures all traffic is encrypted.
+3.  **Authentication**: `app.UseAuthentication()` identifies the user by validating the JWT token provided in the `Authorization` header.
+4.  **Authorization**: `app.UseAuthorization()` verifies if the identified user has the required permissions to access the resource (e.g., checking for `[Authorize]` attributes on controllers).
+5.  **Controller Mapping**: `app.MapControllers()` routes the request to the appropriate action.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### Security — JWT Authentication & Tokens
+
+The API uses **JWT (JSON Web Tokens)** for stateless authentication.
+
+- **Source**: Tokens are issued by the **Java Users API** (`POST /api/v1/auth/login`).
+- **Authorization Header**: Clients must send the token as a Bearer token: `Authorization: Bearer <token>`.
+- **Validation**: The .NET API validates the token's signature using the shared `Jwt.Secret`, checks the expiration (`exp`), and ensures it hasn't been tampered with.
+
+### Idea Creation (JWT Integration)
+
+The `POST /api/v1/ideas` endpoint allows authenticated users to create ideas.
+
+- The `sub` claim from the JWT is mapped to `ClaimTypes.NameIdentifier`
+- This value is extracted inside the controller:
+
+var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+The extracted userId is used as the AuthorId when creating the idea
+The idea is stored with:
+- Title
+- Description
+- TopicId
+- CreatedAt (UTC)
+- Initial vote list (empty)
+
+### Example Request
+
+```bash
+    
+curl -X POST http://localhost:5229/api/v1/ideas \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "New Idea",
+    "description": "Idea description",
+    "topicId": 1
+  }'    
+
+```
+
+### Example Response
+
+```json
+{
+  "id": 1,
+  "title": "New Idea",
+  "description": "Idea description",
+  "topicId": 1,
+  "authorName": "user-id-from-token",
+  "voteCount": 0,
+  "createdAt": "2026-04-15T10:00:00Z"
+}
+```
+
+### Topic Creation (JWT Integration)
+
+The `POST /api/v1/topics` endpoint uses the authenticated user from the JWT token.
+
+- The `sub` claim from the token is mapped to `ClaimTypes.NameIdentifier`
+- This value is extracted inside the controller using:
+
+```csharp
+var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+````
+
+* The extracted `userId` is used as the `AuthorId` when creating the topic
+* No hardcoded values are used
+
+### Example Request
+
+```bash
+curl -X POST http://localhost:5229/api/v1/topics \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "New Topic",
+    "description": "Example description"
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "id": 1,
+  "title": "New Topic",
+  "description": "Example description",
+  "createdAt": "2026-04-14T02:28:18Z",
+  "authorId": "user-id-from-token"
+}
+```
+
+---
+
+### Database Connections
+
+The API uses **Entity Framework Core (EF Core)** with the **Pomelo.EntityFrameworkCore.MySql** provider to connect to a shared MySQL database.
+
+- **Code First**: The database schema is managed through C# migrations.
+- **Detailed Instructions**: For a full guide on how to add migrations, update the database, and handle common issues, see the **[DATABASE_GUIDE.md](DATABASE_GUIDE.md)** at the root of the project.
+
+### Deep Dive: Technical Implementation
+
+This section explains how the components are wired together in the C# code.
+
+#### 1. Accessing Configuration Variables
+The application uses the `IConfiguration` service (built into `WebApplicationBuilder`) to access settings from `appsettings.json`.
+
+*   **Database**: `var connectionString = builder.Configuration.GetConnectionString("CisDatabase");`
+*   **Keys/Secrets**: `builder.Configuration["Jwt:Secret"]`
+*   **External APIs**: `builder.Configuration["UsersApi:BaseUrl"]`
+
+#### 2. Database Connection Setup
+In `Program.cs`, the database is configured using the **Pomelo MySQL provider**:
+
+```csharp
+builder.Services.AddDbContext<CisDbContext>(options =>
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+```
+This registers `CisDbContext` in the Dependency Injection container, allowing it to be injected into repositories.
+
+#### 3. JWT Middleware Configuration
+Authentication is configured to expect a Bearer token in the header. The middleware validates the token's lifetime and its cryptographic signature:
+
+```csharp
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options => {
+        options.TokenValidationParameters = new TokenValidationParameters {
+            ValidateIssuer = false, // Shared across microservices
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Secret"]!))
+        };
+    });
+```
+
+#### 4. Accessing Token Data (Claims)
+Once a request is authenticated, the middleware populates the `HttpContext.User` property (a `ClaimsPrincipal`). You can access user data (like the `UserId`) inside any Controller:
+
+```csharp
+// Example in VotesController.cs
+var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+if (userId is null) return Unauthorized();
+```
+*   `ClaimTypes.NameIdentifier`: Maps to the `sub` (subject) claim in the JWT token issued by the Java API, containing the unique `UserId`.
+
+## Project Structure
+
+```
+src/
+├── CIS.Domain/           # Entities (Topic, Idea, Vote, User) + Repository interfaces
+├── CIS.Application/      # DTOs + Service interfaces + Service skeletons
+├── CIS.Infrastructure/   # EF Core DbContext (MySQL/Pomelo) + Repository skeletons
+└── CIS.API/              # Controllers + JWT auth + DI wiring
+```
+
+> The repository pattern decouples data access from business logic. Migrating from MySQL to MongoDB only requires new `IRepository` implementations in `CIS.Infrastructure` — no other layer changes.
+
+---
+
+# Testing & Code Coverage
+
+## CIS API .NET (cis-api-dotnet)
+
+### Run Tests
+```bash
+dotnet test src/CIS.sln
+```
+
+### Frameworks
+
+| Framework | Role |
+|---|---|
+| xUnit | Test runner |
+| Moq | Mocking service dependencies |
+| EF Core InMemory | In-memory DB for `HealthController` tests |
+
+### Test coverage
+
+| Test class | Scenarios covered |
+|---|---|
+| `HealthControllerTests` | DB connected → 200 Healthy |
+| `TopicsControllerTests` | Found → 200 OK, Not found → 404 |
+| `IdeasControllerTests` | Found → 200 OK, Not found → 404 |
+| `VotesControllerTests` | Found → 200 OK, Not found → 404 |
+
+> These are skeleton tests following the example method pattern. Full coverage will be added as the business logic is implemented.
+
+---
+
+# Log of Changes
+- **V1.0. March 2026**: Initial Version (StarCraft - Bryan Steven Gaitan Echeverry)
