@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using System.Security.Claims;
+using System.Security.Cryptography.X509Certificates;
 using Xunit;
 
 namespace CIS.Tests.Controllers
@@ -91,6 +92,54 @@ namespace CIS.Tests.Controllers
 
             var ok = Assert.IsType<OkObjectResult>(result.Result);
             Assert.Equal(expected, ok.Value);
+        }
+
+        [Fact]
+        public async Task UpdateVote_ExistingVote_ReturnsOkUpdated()
+        {
+            var expected = new VoteResultDto { Action = "updated", IdeaId = 1, AggregateScore = -1 };
+            _mockService.Setup(s => s.UpdateVoteAsync(1, TestUserId, -1))
+                .ReturnsAsync(expected);
+
+            var result = await BuildControllerWithUser().UpdateVote(1, new CastVoteDto { Value = -1 });
+
+            var ok = Assert.IsType<OkObjectResult>(result.Result);
+            Assert.Equal(expected, ok.Value);
+        }
+
+        [Fact]
+        public async Task UpdateVote_NoExistingVote_CreatesNew()
+        {
+            var expected = new VoteResultDto { Action = "created", IdeaId = 1, AggregateScore = 1 };
+            _mockService.Setup(s => s.UpdateVoteAsync(1, TestUserId, 1))
+                .ReturnsAsync(expected);
+
+            var result = await BuildControllerWithUser().UpdateVote(1, new CastVoteDto { Value = 1 });
+
+            var ok = Assert.IsType<OkObjectResult>(result.Result);
+            Assert.Equal("created", ((VoteResultDto)ok.Value!).Action);
+        }
+
+        [Fact]
+        public async Task UpdateVote_SameValue_ReturnsUnprocessableEntity()
+        {
+            _mockService.Setup(s => s.UpdateVoteAsync(1, TestUserId, 1))
+                .ThrowsAsync(new InvalidOperationException("Vote already has that value."));
+
+            var result = await BuildControllerWithUser().UpdateVote(1, new CastVoteDto { Value = 1 });
+
+            Assert.IsType<UnprocessableEntityObjectResult>(result.Result);
+        }
+
+        [Fact]
+        public async Task UpdateVote_InvalidValue_ReturnsBadRequest()
+        {
+            _mockService.Setup(s => s.UpdateVoteAsync(1, TestUserId, 5))
+                .ThrowsAsync(new ArgumentException("Vote value must be either 1 or -1."));
+
+            var result = await BuildControllerWithUser().UpdateVote(1, new CastVoteDto { Value = 5 });
+
+            Assert.IsType<BadRequestObjectResult>(result.Result);
         }
     }
 }
