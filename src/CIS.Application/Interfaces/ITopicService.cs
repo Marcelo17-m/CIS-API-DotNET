@@ -7,5 +7,7 @@ namespace CIS.Application.Interfaces
         Task<TopicDto?> GetTopicExampleAsync(int id);
 
         Task<TopicResponse> CreateTopicAsync(TopicRequest request, string authorId);
+
+        Task<TopicPagedResponse> GetTopicsAsync(TopicPagedRequest request);
     }
 }

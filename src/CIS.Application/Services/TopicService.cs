@@ -7,6 +7,7 @@ namespace CIS.Application.Services
 {
     public class TopicService : ITopicService
     {
+        #region Constructor
         private readonly ITopicRepository _topicRepo;
 
         public TopicService(ITopicRepository topicRepo)
@@ -14,11 +15,16 @@ namespace CIS.Application.Services
             _topicRepo = topicRepo;
         }
 
-        public Task<TopicDto?> GetTopicExampleAsync(int id)
-        {
-            return Task.FromResult<TopicDto?>(null);
-        }
+        #endregion
 
+        #region Command Logic
+
+        /// <summary>
+        /// Creates a new topic associated with an authenticated author.
+        /// </summary>
+        /// <param name="request">Topic data payload.</param>
+        /// <param name="authorId">Authenticated user ID from JWT.</param>
+        /// <returns>The created topic response DTO.</returns>
         public async Task<TopicResponse> CreateTopicAsync(TopicRequest request, string authorId)
         {
             var topic = new Topic
@@ -42,5 +48,52 @@ namespace CIS.Application.Services
                 AuthorId = topic.AuthorId
             };
         }
+
+        #endregion
+        
+        #region Query Logic
+
+        /// <inheritdoc/>
+        public Task<TopicDto?> GetTopicExampleAsync(int id)
+        {
+            return Task.FromResult<TopicDto?>(null);
+        }
+
+        /// <summary>
+        /// Retrieves a paginated and sorted list of active topics.
+        /// </summary>
+        /// <param name="request">Pagination and sorting parameters.</param>
+        /// <returns>Paged response with metadata.</returns>
+        /// <exception cref="ArgumentException">
+        /// Thrown when page or size are negative — ECIS-TOPIC-003.
+        /// </exception>
+        public async Task<TopicPagedResponse> GetTopicsAsync(TopicPagedRequest request)
+        {
+            if (request.Page < 0 || request.Size <= 0)
+                throw new ArgumentException("ECIS-TOPIC-003: Invalid pagination parameters.");
+
+            var (items, total) = await _topicRepo.GetPagedAsync(request.Page, request.Size, request.Sort);
+
+            var content = items.Select(t => new TopicResponse
+            {
+                Id = t.Id,
+                Title = t.Title,
+                Description = t.Description,
+                CreatedAt = t.CreatedAt,
+                AuthorId = t.AuthorId
+            });
+
+            return new TopicPagedResponse
+            {
+                Content = content,
+                Page = request.Page,
+                Size = request.Size,
+                TotalElements = total,
+                TotalPages = (int)Math.Ceiling((double)total / request.Size),
+                Last = (request.Page + 1) * request.Size >= total
+            };
+        }
+
+        #endregion
     }
 }

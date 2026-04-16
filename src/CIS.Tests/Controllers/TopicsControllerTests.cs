@@ -117,5 +117,78 @@ namespace CIS.Tests.Controllers
 
             Assert.IsType<UnauthorizedObjectResult>(result.Result);
         }
+
+        /// <summary>
+        /// Validates that GetTopics returns 200 OK with paginated content.
+        /// </summary>
+        [Fact]
+        public async Task GetTopics_WithValidParams_ReturnsOkWithContent()
+        {
+            var pagedResponse = new TopicPagedResponse
+            {
+                Content = new List<TopicResponse> {new () { Id = 1, Title = "Test Topic" }},
+                Page = 1,
+                Size = 10,
+                TotalElements = 1,
+                TotalPages = 1,
+                Last = true
+            };
+
+            _mockService
+                .Setup(s => s.GetTopicsAsync(It.IsAny<TopicPagedRequest>()))
+                .ReturnsAsync(pagedResponse);
+
+            var controller = new TopicsController(_mockService.Object);
+            var result = await controller.GetTopics(new TopicPagedRequest());
+
+            var ok = Assert.IsType<OkObjectResult>(result.Result);
+            var response = Assert.IsType<TopicPagedResponse>(ok.Value);
+            Assert.Single(response.Content);
+            Assert.Equal(1, response.TotalElements);
+        }
+
+        /// <summary>
+        /// Validates that Get returns empty content when no topics match the criteria.
+        /// </summary>
+        [Fact]
+        public async Task GetTopics_WhenNoTopics_ReturnsOkWithEmptyContent()
+        {
+            var pagedResponse = new TopicPagedResponse
+            {
+                Content = new List<TopicResponse>(),
+                Page = 0,
+                Size = 10,
+                TotalElements = 0,
+                TotalPages = 0,
+                Last = true
+            };
+
+            _mockService
+                .Setup(s => s.GetTopicsAsync(It.IsAny<TopicPagedRequest>()))
+                .ReturnsAsync(pagedResponse);
+
+            var controller = new TopicsController(_mockService.Object);
+            var result = await controller.GetTopics(new TopicPagedRequest());
+
+            var ok = Assert.IsType<OkObjectResult>(result.Result);
+            var response = Assert.IsType<TopicPagedResponse>(ok.Value);
+            Assert.Empty(response.Content);
+        }
+
+        /// <summary>
+        /// Validates that GetTopics returns 400 Bad Request when pagination parameters are invalid.
+        /// </summary>
+        [Fact]
+        public async Task GetTopics_InvalidParams_ReturnsBadRequest()
+        {
+            _mockService
+                .Setup(s => s.GetTopicsAsync(It.IsAny<TopicPagedRequest>()))
+                .ThrowsAsync(new ArgumentException("ECIS-TOPIC-003: Invalid pagination parameters."));
+
+            var controller = new TopicsController(_mockService.Object);
+            var result = await controller.GetTopics(new TopicPagedRequest { Page = -1, Size = 0 });
+
+            Assert.IsType<BadRequestObjectResult>(result.Result);
+        }
     }
 }
