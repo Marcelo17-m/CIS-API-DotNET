@@ -47,6 +47,30 @@ namespace CIS.WebAPI.Controllers
             return Ok(result);
         }
 
+        /// <summary>
+        /// Retrieves a paginated and sorted list of active topics.
+        /// </summary>
+        /// <param name="request">Query parameters: page (0-based), size, sort field.</param>
+        /// <returns>
+        /// 200 OK with paginated topics and metadata.
+        /// 400 Bad Request if pagination parameters are invalid (ECIS-TOPIC-003).
+        /// </returns>
+        [HttpGet]
+        [ProducesResponseType(typeof(TopicPagedResponse), 200)]
+        [ProducesResponseType(400)]
+        public async Task<ActionResult<TopicPagedResponse>> GetTopics([FromQuery] TopicPagedRequest request)
+        {
+            try
+            {
+                var result = await _topicService.GetTopicsAsync(request);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { error = ex.Message });
+            }
+        }
+
         #endregion
 
         #region Commands
@@ -88,5 +112,6 @@ namespace CIS.WebAPI.Controllers
         }
 
         #endregion
+
     }
 }
