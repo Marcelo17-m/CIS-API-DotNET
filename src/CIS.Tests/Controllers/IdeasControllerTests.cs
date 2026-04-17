@@ -20,18 +20,79 @@ namespace CIS.Tests.Controllers
             _controller = new IdeasController(_mockService.Object);
         }
 
-        #region GET TESTS
+        private void SetUser(string userId)
+        {
+            _controller.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+                    {
+                        new Claim(ClaimTypes.NameIdentifier, userId)
+                    }, "mock"))
+                }
+            };
+        }
 
+        #region GET ALL TESTS
+
+        /// <summary>
+        /// Validates that GetAllIdeas returns 200 OK with a list when ideas exist.
+        /// </summary>
+        [Fact]
+        public async Task GetAllIdeas_WhenIdeasExist_ReturnsOkWithList()
+        {
+            var ideas = new List<IdeaDto>
+            {
+                new IdeaDto { Id = 1, Title = "Idea 1" },
+                new IdeaDto { Id = 2, Title = "Idea 2" }
+            };
+
+            _mockService
+                .Setup(s => s.GetAllIdeasAsync())
+                .ReturnsAsync(ideas);
+
+            var result = await _controller.GetAllIdeas();
+
+            var okResult = Assert.IsType<OkObjectResult>(result.Result);
+            var returnedIdeas = Assert.IsType<List<IdeaDto>>(okResult.Value);
+            Assert.Equal(2, returnedIdeas.Count);
+        }
+
+        /// <summary>
+        /// Validates that GetAllIdeas returns 200 OK with an empty list when no ideas exist.
+        /// </summary>
+        [Fact]
+        public async Task GetAllIdeas_WhenNoIdeas_ReturnsOkWithEmptyList()
+        {
+            _mockService
+                .Setup(s => s.GetAllIdeasAsync())
+                .ReturnsAsync(new List<IdeaDto>());
+
+            var result = await _controller.GetAllIdeas();
+
+            var okResult = Assert.IsType<OkObjectResult>(result.Result);
+            var returnedIdeas = Assert.IsType<List<IdeaDto>>(okResult.Value);
+            Assert.Empty(returnedIdeas);
+        }
+
+        #endregion
+
+        #region GET BY ID Tests
+
+        /// <summary>
+        /// Validates that GetIdeaById returns 200 OK when idea exists.
+        /// </summary>
         [Fact]
         public async Task GetIdeaExample_ReturnsOk_WhenIdeaExists()
         {
             var idea = new IdeaDto { Id = 1, Title = "Test" };
 
             _mockService
-                .Setup(s => s.GetIdeaExampleAsync(1))
+                .Setup(s => s.GetIdeaByIdAsync(1))
                 .ReturnsAsync(idea);
 
-            var result = await _controller.GetIdeaExample(1);
+            var result = await _controller.GetIdeaById(1);
 
             var okResult = Assert.IsType<OkObjectResult>(result.Result);
             var returnedIdea = Assert.IsType<IdeaDto>(okResult.Value);
@@ -42,12 +103,12 @@ namespace CIS.Tests.Controllers
         public async Task GetIdeaExample_ReturnsNotFound_WhenIdeaDoesNotExist()
         {
             _mockService
-                .Setup(s => s.GetIdeaExampleAsync(1))
+                .Setup(s => s.GetIdeaByIdAsync(1))
                 .ReturnsAsync((IdeaDto?)null);
 
-            var result = await _controller.GetIdeaExample(1);
+            var result = await _controller.GetIdeaById(1);
 
-            Assert.IsType<NotFoundResult>(result.Result);
+            Assert.IsType<NotFoundObjectResult>(result.Result);
         }
 
         #endregion

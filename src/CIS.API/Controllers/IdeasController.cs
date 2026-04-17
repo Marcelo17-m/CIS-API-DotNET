@@ -6,6 +6,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CIS.WebAPI.Controllers
 {
+    /// <summary>
+    /// Handles idea retrieval and creation operations.
+    /// All endpoints require a valid JWT token.
+    /// </summary>
     [ApiController]
     [Route("api/v1/[controller]")]
     public class IdeasController : ControllerBase
@@ -17,30 +21,46 @@ namespace CIS.WebAPI.Controllers
             _ideaService = ideaService;
         }
 
-        #region Get Logic
+        #region Query Logic
 
         /// <summary>
-        /// Obtiene una idea por su identificador único.
+        /// Returns the complete list of active ideas.
         /// </summary>
-        /// <param name="id">ID de la idea</param>
-        /// <returns>Objeto IdeaDto si existe, o NotFound si no se encuentra</returns>
-        [HttpGet("{id}")]
-        public async Task<ActionResult<IdeaDto>> GetIdeaExample(int id)
+        /// <returns>200 OK with list of ideas, or 401 if not authenticated.</returns>
+        [HttpGet]
+        [ProducesResponseType(typeof(IEnumerable<IdeaDto>), 200)]
+        [ProducesResponseType(401)]
+        public async Task<ActionResult<IEnumerable<IdeaDto>>> GetAllIdeas()
         {
-            var result = await _ideaService.GetIdeaExampleAsync(id);
-            if (result == null) return NotFound();
+            var result = await _ideaService.GetAllIdeasAsync();
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Returns a single idea by its unique identifier.
+        /// </summary>
+        /// <param name="id">Idea identifier.</param>
+        /// <returns>200 OK with idea, 404 if not found, or 401 if not authenticated.</returns>
+        [HttpGet("{id}")]
+        [ProducesResponseType(typeof(IdeaDto), 200)]
+        [ProducesResponseType(404)]
+        [ProducesResponseType(401)]
+        public async Task<ActionResult<IdeaDto>> GetIdeaById(int id)
+        {
+            var result = await _ideaService.GetIdeaByIdAsync(id);
+            if (result == null) return NotFound(new {error = "Idea not Found"});
             return Ok(result);
         }
 
         #endregion
 
-        #region Create Logic
+        #region Command Logic
 
         /// <summary>
-        /// Crea una nueva idea asociada al usuario autenticado.
+        /// Creates a new idea associated with the authenticated user.
         /// </summary>
-        /// <param name="request">Datos necesarios para crear la idea</param>
-        /// <returns>La idea creada con código 201</returns>
+        /// <param name="request">Idea creation payload.</param>
+        /// <returns>201 Created with the new idea, 400 if invalid, 401 if not authenticated.</returns>
         [HttpPost]
         [Authorize]
         [ProducesResponseType(typeof(IdeaDto), 201)]
@@ -61,7 +81,7 @@ namespace CIS.WebAPI.Controllers
 
             var result = await _ideaService.CreateIdeaAsync(request, authorId);
 
-            return CreatedAtAction(nameof(GetIdeaExample), new { id = result.Id }, result);
+            return CreatedAtAction(nameof(GetIdeaById), new { id = result.Id }, result);
         }
 
         #endregion
