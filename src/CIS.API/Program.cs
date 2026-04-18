@@ -61,19 +61,7 @@ builder.Services.AddOpenApi(options =>
 });
 
 // DB Context
-var connectionString = builder.Configuration.GetConnectionString("CisDatabase");
-builder.Services.AddDbContext<CisDbContext>(options =>
-    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
-
-// Repositories
-builder.Services.AddScoped<ITopicRepository, TopicRepository>();
-builder.Services.AddScoped<IIdeaRepository, IdeaRepository>();
-builder.Services.AddScoped<IVoteRepository, VoteRepository>();
-
-// Services
-builder.Services.AddScoped<ITopicService, TopicService>();
-builder.Services.AddScoped<IIdeaService, IdeaService>();
-builder.Services.AddScoped<IVoteService, VoteService>();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 // JWT Auth
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
