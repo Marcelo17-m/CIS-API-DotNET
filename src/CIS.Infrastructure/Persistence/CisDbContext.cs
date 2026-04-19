@@ -73,7 +73,12 @@ namespace CIS.Infrastructure.Persistence
             #region Vote configuration
             modelBuilder.Entity<Vote>(entity =>
             {
+                entity.ToTable("votes");
                 entity.HasKey(v => v.Id);
+                entity.Property(v => v.Value)
+                    .IsRequired();
+                entity.Property(v => v.VotedAt)
+                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
                 entity.HasIndex(v => new { v.UserId, v.IdeaId }).IsUnique();
                 entity.HasOne(v => v.User)
                     .WithMany(u => u.Votes)

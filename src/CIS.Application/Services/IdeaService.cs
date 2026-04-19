@@ -7,35 +7,48 @@ namespace CIS.Application.Services
 {
     public class IdeaService : IIdeaService
     {
+        #region Constructor
         private readonly IIdeaRepository _ideaRepo;
 
         public IdeaService(IIdeaRepository ideaRepo)
         {
             _ideaRepo = ideaRepo;
         }
+        #endregion
 
-        #region Get Logic
+        #region Query Logic
 
         /// <summary>
-        /// Obtiene una idea por su ID.
+        /// Returns all active ideas mapped to DTOs.
         /// </summary>
-        /// <param name="id">Identificador de la idea</param>
-        /// <returns>IdeaDto si existe, o null si no se encuentra</returns>
-        public Task<IdeaDto?> GetIdeaExampleAsync(int id)
+        public async Task<IEnumerable<IdeaDto>> GetAllIdeasAsync()
         {
-            throw new NotImplementedException();
+            var ideas = await _ideaRepo.GetAllActiveAsync();
+            return ideas.Select(MapToDto);
+        }
+
+        /// <summary>
+        /// Returns a single idea by ID, or null if not found.
+        /// </summary>
+        /// <param name="id">Idea identifier.</param>
+        /// <returns>IdeaDto if found, null otherwise.</returns>
+        public async Task<IdeaDto?> GetIdeaByIdAsync(int id)
+        {
+            var idea = await _ideaRepo.GetByIdAsync(id);
+            if (idea is null || !idea.Active) return null;
+            return MapToDto(idea);
         }
 
         #endregion
 
-        #region Create Logic
+        #region Command Logic
 
         /// <summary>
-        /// Crea una nueva idea en el sistema.
+        /// Creates a new idea associated with the authenticated author.
         /// </summary>
-        /// <param name="request">Datos de la idea a crear</param>
-        /// <param name="authorId">ID del usuario creador</param>
-        /// <returns>La idea creada como DTO</returns>
+        /// <param name="request">Idea creation payload.</param>
+        /// <param name="authorId">Authenticated user ID from JWT.</param>
+        /// <returns>The created idea as DTO.</returns>
         public async Task<IdeaDto> CreateIdeaAsync(IdeaRequest request, string authorId)
         {
             var idea = new Idea
@@ -48,16 +61,25 @@ namespace CIS.Application.Services
                 Votes = new List<Vote>()
             };
 
-            await _ideaRepo.addAsync(idea);
+            await _ideaRepo.AddAsync(idea);
 
+            return MapToDto(idea);
+        }
+
+        #endregion
+
+        #region Mapping
+
+        private static IdeaDto MapToDto(Idea idea)
+        {
             return new IdeaDto
             {
                 Id = idea.Id,
                 Title = idea.Title,
                 Description = idea.Description,
                 TopicId = idea.TopicId,
-                AuthorName = authorId,
-                VoteCount = idea.Votes.Count,
+                AuthorName = idea.Author?.Login ?? idea.AuthorId,
+                VoteCount = idea.Votes?.Count ?? 0,
                 CreatedAt = idea.CreatedAt
             };
         }
