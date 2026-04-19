@@ -66,6 +66,25 @@ namespace CIS.Application.Services
             return MapToDto(idea);
         }
 
+        /// <summary>
+        ///  Soft-deletes an idea by marking it as inactive. Only the author can delete their idea.
+        ///  The record is NOT removed from the database
+        /// </summary>
+        /// <param name="id">Idea identifier.</param>
+        /// <param name="userId">Authenticated user ID from JWT.</param>
+        /// <returns>True if the idea was successfully deleted, false otherwise.</returns>
+        public async Task<bool> DeleteIdeaAsync(int id, string userId)
+        {
+            var idea = await _ideaRepo.GetByIdAsync(id);
+            if (idea is null || !idea.Active) return false;
+            if (idea.AuthorId != userId) 
+                throw new UnauthorizedAccessException("You can only disable your own ideas.");
+
+            idea.Active = false;
+            await _ideaRepo.UpdateAsync(idea);
+            return true;
+        }
+
         #endregion
 
         #region Mapping
@@ -85,5 +104,7 @@ namespace CIS.Application.Services
         }
 
         #endregion
+
+        
     }
 }

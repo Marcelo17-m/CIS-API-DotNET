@@ -84,6 +84,38 @@ namespace CIS.WebAPI.Controllers
             return CreatedAtAction(nameof(GetIdeaById), new { id = result.Id }, result);
         }
 
+        /// <summary>
+        /// Soft-deletes an idea by setting its active field to false.
+        /// The record remains in the database but becomes invisible on the platform.
+        /// </summary>
+        /// <param name="id">Idea identifier.</param>
+        /// <returns>
+        /// 200 OK with confirmation message if successful.
+        /// 404 Not Found if idea does not exist.
+        /// 401 Unauthorized if token is missing or invalid.
+        /// </returns>
+        [HttpDelete("{id}")]
+        [Authorize]
+        [ProducesResponseType(200)]
+        [ProducesResponseType(404)]
+        [ProducesResponseType(401)]
+        public async Task<IActionResult> DeleteIdea(int id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            try
+            {
+                var deleted = await _ideaService.DeleteIdeaAsync(id, userId);
+                if (!deleted) return NotFound(new { error = "Idea not found" });
+                return Ok(new { message = "Idea deleted successfully" });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(403, new { error = ex.Message });
+            }
+        }
+
         #endregion
     }
 }
