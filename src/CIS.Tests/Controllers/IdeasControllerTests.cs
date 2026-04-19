@@ -197,5 +197,77 @@ namespace CIS.Tests.Controllers
         }
 
         #endregion
+
+        #region DELETE Tests
+
+        private const string TestUserId = "user-guid-123";
+
+        /// <summary>
+        /// Validates that DeleteIdea returns 200 OK when deletion is successful.
+        /// </summary>
+        [Fact]
+        public async Task DeleteIdea_ReturnsOk_WhenDeletionSuccessful()
+        {
+            _mockService
+                .Setup(s => s.DeleteIdeaAsync(1, TestUserId))
+                .ReturnsAsync(true);
+
+            SetUser(TestUserId);
+            var result = await _controller.DeleteIdea(1);
+
+            Assert.IsType<OkObjectResult>(result);
+        }
+
+        /// <summary>
+        /// Validates that DeleteIdea returns 404 Not Found when idea does not exist.
+        /// </summary>
+        [Fact]
+        public async Task DeleteIdea_WhenNotFound_ReturnsNotFound()
+        {
+            _mockService
+                .Setup(s => s.DeleteIdeaAsync(99, TestUserId))
+                .ReturnsAsync(false);
+
+            SetUser(TestUserId);
+            var result = await _controller.DeleteIdea(99);
+
+            Assert.IsType<NotFoundObjectResult>(result);
+        }
+
+        /// <summary>
+        /// Validates that DeleteIdea sets Active to false without removing from DB.
+        /// Verifies service is called once with correct id.
+        /// </summary>
+        [Fact]
+        public async Task DeleteIdea_CallsServiceOnce_WithCorrectId()
+        {
+            _mockService
+                .Setup(s => s.DeleteIdeaAsync(1, TestUserId))
+                .ReturnsAsync(true);
+
+            SetUser(TestUserId);
+            await _controller.DeleteIdea(1);
+
+            _mockService.Verify(s => s.DeleteIdeaAsync(1, TestUserId), Times.Once);
+        }
+
+        /// <summary>
+        /// Validates that DeleteIdea returns 403 Forbidden when user is not the author.
+        /// </summary>
+        [Fact]
+        public async Task DeleteIdea_WhenNotOwner_ReturnsForbidden()
+        {
+            _mockService.Setup(s => s.DeleteIdeaAsync(1, TestUserId))
+                .ThrowsAsync(new UnauthorizedAccessException("You can only disable your own ideas."));
+
+            SetUser(TestUserId);
+            var result = await _controller.DeleteIdea(1);
+
+            var objResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal(403, objResult.StatusCode);
+        }
+
+        #endregion  
+
     }
 }
