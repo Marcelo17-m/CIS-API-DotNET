@@ -27,12 +27,14 @@ Default port: `http://localhost:5229`
 | `GET` | `/api/v1/health` | No | API & Database health check |
 | `POST` | `/api/v1/topics` | **Yes** | Create a topic |
 | `GET` | `/api/v1/topics/{id}` | No | Get topic by ID _(example)_ |
-| `GET` | `/api/v1/ideas/{id}` | No | Get idea by ID _(example)_ |
+| `GET` | `/api/v1/ideas` | **Yes** | Get list of all active ideas |
+| `GET` | `/api/v1/ideas/{id}` | *Yes* | Get idea by ID |
 | `POST` | `/api/v1/ideas` | **Yes** | Create a new idea |
 | `GET` | `/api/v1/votes/ideas/{ideaId}` | **Yes** | Get vote _(example)_ |
 | `GET` | `/scalar/v1` | No | Scalar UI — interactive OpenAPI documentation and execution |
-| `POST` | `/api/v1/ideas/{ideaId}/vote` | **Yes** | Cast, update or retract a vote on an idea |
-| `PUT`  | `/api/v1/ideas/{ideaId}/vote` | **Yes** | Update an existing vote (creates if none exists) |
+| `DELETE` | `/api/v1/ideas/{id}` | **Yes** | Soft-delete an idea (sets active = false) |
+| `POST` | `/api/v1/ideas/{ideaId}/vote` | **Yes** | Cast, retract or update a vote on an idea |
+| `PUT` | `/api/v1/ideas/{ideaId}/vote` | **Yes** | Update an existing vote (creates if none exists) |
 
 ### Pending implementation
 
@@ -40,9 +42,7 @@ Default port: `http://localhost:5229`
 |--------|-----|:---:|-------------|
 | `PUT` | `/api/v1/topics/{id}` | **Yes** | Update a topic |
 | `DELETE` | `/api/v1/topics/{id}` | **Yes** | Delete a topic |
-| `POST` | `/api/v1/topics/{topicId}/ideas` | **Yes** | Create an idea under a topic |
 | `PUT` | `/api/v1/ideas/{id}` | **Yes** | Update an idea |
-| `DELETE` | `/api/v1/ideas/{id}` | **Yes** | Delete an idea |
 
 > **How to authenticate:** call `POST /api/v1/auth/login` on the **Java Users API** to obtain a JWT token. In Scalar UI click the **Bearer** button at the top and paste the token — it will be sent automatically on all protected requests.
 
@@ -278,6 +278,22 @@ src/
 dotnet test src/CIS.sln
 ```
 
+## Generate Code Coverage Report
+
+```powershell
+# 1. Run tests and collect coverage data
+dotnet test src/CIS.sln --collect:"XPlat Code Coverage" --results-directory ./coverage
+
+# 2. Install report generator (only needed once)
+dotnet tool install --global dotnet-reportgenerator-globaltool
+
+# 3. Generate HTML report
+reportgenerator -reports:"./coverage/**/coverage.cobertura.xml" -targetdir:"./coverage/report" -reporttypes:Html
+
+# 4. Open the report
+start coverage/report/index.html
+```
+
 ### Frameworks
 
 | Framework | Role |
@@ -285,17 +301,32 @@ dotnet test src/CIS.sln
 | xUnit | Test runner |
 | Moq | Mocking service dependencies |
 | EF Core InMemory | In-memory DB for `HealthController` tests |
+| coverlet | Code coverage data collection |
+| ReportGenerator | HTML coverage report generation |
 
-### Test coverage
+## Test Coverage
 
 | Test class | Scenarios covered |
 |---|---|
 | `HealthControllerTests` | DB connected → 200 Healthy |
-| `TopicsControllerTests` | Found → 200 OK, Not found → 404 |
-| `IdeasControllerTests` | Found → 200 OK, Not found → 404 |
-| `VotesControllerTests` | Cast created → 200, retracted → 200, updated → 200, invalid value → 400, idea not found → 404, update existing → 200, update no existing → creates, same value → 422 |
+| `TopicsControllerTests` | Get by ID → 200, Not found → 404, Create valid → 201, Create unauthorized → 401, Get paginated → 200, Empty result → 200, Invalid params → 400 |
+| `IdeasControllerTests` | Get all → 200, Get by ID → 200, Not found → 404, Create valid → 201, Invalid model → 400, Claims extraction, Delete own → 200, Delete not found → 404, Delete not owner → 403 |
+| `VotesControllerTests` | Cast created → 200, Retracted → 200, Updated → 200, Invalid value → 400, Idea not found → 404, Update existing → 200, Update no existing → creates, Same value → 422 |
 
-> These are skeleton tests following the example method pattern. Full coverage will be added as the business logic is implemented.
+## Coverage Baseline (April 2026)
+
+> Generated from **28 unit tests**. Run `dotnet test --collect` to get updated metrics.
+
+| Layer | Class | Notes |
+|---|---|---|
+| `CIS.Application` | `VoteService` | Covered via controller mocks |
+| `CIS.Application` | `IdeaService` | Covered via controller mocks |
+| `CIS.Application` | `TopicService` | Covered via controller mocks |
+| `CIS.API` | `VotesController` | Full endpoint coverage |
+| `CIS.API` | `IdeasController` | Full endpoint coverage |
+| `CIS.API` | `TopicsController` | Full endpoint coverage |
+| `CIS.Infrastructure` | Repositories | Not covered — requires integration tests |
+| `CIS.Domain` | Entities | No logic to unit test |
 
 ---
 
