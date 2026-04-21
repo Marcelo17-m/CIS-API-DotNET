@@ -14,7 +14,6 @@ namespace CIS.Application.Services
         {
             _topicRepo = topicRepo;
         }
-
         #endregion
 
         #region Command Logic
@@ -33,7 +32,6 @@ namespace CIS.Application.Services
                 Description = request.Description ?? string.Empty,
                 CreatedAt = DateTime.UtcNow,
                 AuthorId = authorId,
-
                 Active = true
             };
 
@@ -53,10 +51,25 @@ namespace CIS.Application.Services
         
         #region Query Logic
 
-        /// <inheritdoc/>
-        public Task<TopicDto?> GetTopicExampleAsync(int id)
+        /// <summary>
+        /// Retrieves a topic by its ID (only if active).
+        /// </summary>
+        /// <param name="id">Topic ID.</param>
+        /// <returns>Topic DTO if found and active, otherwise null.</returns>
+        public async Task<TopicDto?> GetTopicExampleAsync(int id)
         {
-            return Task.FromResult<TopicDto?>(null);
+            var topic = await _topicRepo.GetByIdAsync(id);
+
+            if (topic == null || !topic.Active)
+                return null;
+
+            return new TopicDto
+            {
+                Id = topic.Id,
+                Title = topic.Title,
+                Description = topic.Description,
+                CreatedAt = topic.CreatedAt
+            };
         }
 
         /// <summary>
