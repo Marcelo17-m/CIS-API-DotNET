@@ -71,6 +71,22 @@ namespace CIS.WebAPI.Controllers
             }
         }
 
+        /// <summary>
+        /// Retrieves the top topics ranked by the number of associated ideas.
+        /// Access is restricted to authenticated users.
+        /// </summary>
+        /// <param name="limit">Maximum number of topics to return (default 10).</param>
+        /// <returns>A ranked list of topics with their idea counts.</returns>
+        [HttpGet("top")]
+        [Authorize]
+        [ProducesResponseType(typeof(IEnumerable<TopicRankingDto>), 200)]
+        [ProducesResponseType(401)]
+        public async Task<ActionResult<IEnumerable<TopicRankingDto>>> GetTopTopics([FromQuery] int limit = 10)
+        {
+            var result = await _topicService.GetTopTopicsAsync(limit);
+            return Ok(result);
+        }
+
         #endregion
 
         #region Commands

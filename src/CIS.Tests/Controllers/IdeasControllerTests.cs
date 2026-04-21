@@ -77,6 +77,52 @@ namespace CIS.Tests.Controllers
         }
 
         #endregion
+        
+        #region MOST VOTED TESTS
+
+        /// <summary>
+        /// Validates that GetMostVoted returns 200 OK with a ranked list.
+        /// </summary>
+        [Fact]
+        public async Task GetMostVoted_ReturnsOkWithRankedList()
+        {
+            var rankedIdeas = new List<IdeaDto>
+            {
+                new IdeaDto { Id = 1, Title = "Top Idea", Score = 10 },
+                new IdeaDto { Id = 2, Title = "Second Idea", Score = 5 }
+            };
+
+            _mockService
+                .Setup(s => s.GetMostVotedIdeasAsync(null))
+                .ReturnsAsync(rankedIdeas);
+
+            var result = await _controller.GetMostVoted(null);
+
+            var okResult = Assert.IsType<OkObjectResult>(result.Result);
+            var returnedIdeas = Assert.IsType<List<IdeaDto>>(okResult.Value);
+            Assert.Equal(2, returnedIdeas.Count);
+            Assert.Equal("Top Idea", returnedIdeas[0].Title);
+        }
+
+        /// <summary>
+        /// Validates that GetMostVoted returns an empty list when no ideas match the topic.
+        /// </summary>
+        [Fact]
+        public async Task GetMostVoted_WithTopicAndNoIdeas_ReturnsOkWithEmptyList()
+        {
+            int topicId = 1;
+            _mockService
+                .Setup(s => s.GetMostVotedIdeasAsync(topicId))
+                .ReturnsAsync(new List<IdeaDto>());
+
+            var result = await _controller.GetMostVoted(topicId);
+
+            var okResult = Assert.IsType<OkObjectResult>(result.Result);
+            var returnedIdeas = Assert.IsType<List<IdeaDto>>(okResult.Value);
+            Assert.Empty(returnedIdeas);
+        }
+
+        #endregion
 
         #region GET BY ID Tests
 
