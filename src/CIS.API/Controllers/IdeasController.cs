@@ -37,6 +37,22 @@ namespace CIS.WebAPI.Controllers
         }
 
         /// <summary>
+        /// Returns the list of most voted ideas, optionally filtered by topic.
+        /// Results are ranked by Net Score (Upvotes - Downvotes) and then by Creation Date.
+        /// </summary>
+        /// <param name="topicId">Optional topic identifier for filtering.</param>
+        /// <returns>200 OK with ranked list of ideas, or 401 if not authenticated.</returns>
+        [HttpGet("most-voted")]
+        [Authorize]
+        [ProducesResponseType(typeof(IEnumerable<IdeaDto>), 200)]
+        [ProducesResponseType(401)]
+        public async Task<ActionResult<IEnumerable<IdeaDto>>> GetMostVoted([FromQuery] int? topicId)
+        {
+            var result = await _ideaService.GetMostVotedIdeasAsync(topicId);
+            return Ok(result);
+        }
+
+        /// <summary>
         /// Returns a single idea by its unique identifier.
         /// </summary>
         /// <param name="id">Idea identifier.</param>

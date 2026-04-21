@@ -108,5 +108,27 @@ namespace CIS.Application.Services
         }
 
         #endregion
+
+        #region Ranking Logic
+
+        /// <summary>
+        /// Retrieves the top topics based on the number of associated ideas.
+        /// Results are ranked by idea count in descending order.
+        /// </summary>
+        /// <param name="limit">Maximum number of topics to return.</param>
+        /// <returns>A collection of topics ranked by popularity.</returns>
+        public async Task<IEnumerable<TopicRankingDto>> GetTopTopicsAsync(int limit)
+        {
+            var topics = await _topicRepo.GetTopActiveByIdeaCountAsync(limit);
+
+            return topics.Select(t => new TopicRankingDto
+            {
+                Id = t.Id,
+                Title = t.Title,
+                IdeaCount = t.Ideas?.Count ?? 0
+            });
+        }
+
+        #endregion
     }
 }
