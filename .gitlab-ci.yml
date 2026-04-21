@@ -1,0 +1,45 @@
+stages:
+  - build
+  - test
+  - package
+
+variables:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+# CIS API DOTNET
+
+build-cis-api-dotnet:
+  stage: build
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  script:
+    - dotnet restore src/CIS.sln
+    - dotnet build src/CIS.sln --configuration Release --no-restore
+  artifacts:
+    paths:
+      - src/**/bin/
+      - src/**/obj/
+    expire_in: 1 hour
+
+test-cis-api-dotnet:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  script:
+    - dotnet test src/CIS.sln --configuration Release --no-build --collect:"XPlat Code Coverage" --results-directory ./coverage
+  artifacts:
+    paths:
+      - coverage/
+    expire_in: 1 week
+  dependencies:
+    - build-cis-api-dotnet
+
+package-cis-api-dotnet:
+  stage: package
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  script:
+    - dotnet publish src/CIS.API/CIS.API.csproj --configuration Release --output ./publish
+  artifacts:
+    paths:
+      - publish/
+    expire_in: 1 week
+  only:
+    - main
