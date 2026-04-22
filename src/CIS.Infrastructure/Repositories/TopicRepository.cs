@@ -19,12 +19,11 @@ namespace CIS.Infrastructure.Repositories
                 .Where(t => t.Active)
                 .Include(t => t.Author);
 
-            // Apply sorting
             query = sort switch
             {
                 "title" => query.OrderBy(t => t.Title),
                 "createdAt" => query.OrderByDescending(t => t.CreatedAt),
-                _ => query.OrderByDescending(t => t.CreatedAt) // Default sort
+                _ => query.OrderByDescending(t => t.CreatedAt)
             };
 
             var total = await query.CountAsync();
@@ -35,6 +34,21 @@ namespace CIS.Infrastructure.Repositories
                 .ToListAsync();
 
             return (items, total);
+        }
+
+        /// <summary>
+        /// Fetches the top active topics ordered by the number of associated ideas.
+        /// </summary>
+        /// <param name="count">The maximum number of topics to retrieve.</param>
+        /// <returns>A list of popular topics including their ideas.</returns>
+        public async Task<IEnumerable<Topic>> GetTopActiveByIdeaCountAsync(int count)
+        {
+            return await _context.Topics
+                .Include(t => t.Ideas)
+                .Where(t => t.Active)
+                .OrderByDescending(t => t.Ideas.Count)
+                .Take(count)
+                .ToListAsync();
         }
     }
 }

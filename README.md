@@ -35,6 +35,8 @@ Default port: `http://localhost:5229`
 | `DELETE` | `/api/v1/ideas/{id}` | **Yes** | Soft-delete an idea (sets active = false) |
 | `POST` | `/api/v1/ideas/{ideaId}/vote` | **Yes** | Cast, retract or update a vote on an idea |
 | `PUT` | `/api/v1/ideas/{ideaId}/vote` | **Yes** | Update an existing vote (creates if none exists) |
+| `GET` | `/api/v1/ideas/most-voted` | **Yes** | Get ideas ranked by net score (popularity) |
+| `GET` | `/api/v1/topics/top` | **Yes** | Get topics ranked by number of ideas |
 
 ### Pending implementation
 
@@ -200,6 +202,22 @@ curl -X POST http://localhost:5229/api/v1/topics \
 }
 ```
 
+### Leaderboards & Ranking Logic
+
+The API provides advanced discovery features through ranking endpoints:
+
+#### 1. Most Voted Ideas (`GET /api/v1/ideas/most-voted`)
+Displays a global ranking or a topic-specific ranking of ideas.
+- **Ranking Criteria**: Descending order by **Net Score** (Positive Votes - Negative Votes).
+- **Tie-breaking**: If scores are equal, the **most recently created** idea (CreatedAt) appears first. If timestamps match exactly, the **highest ID** takes priority.
+- **Filtering**: Supports a `topicId` query parameter to filter the ranking.
+
+#### 2. Top Topics (`GET /api/v1/topics/top`)
+Displays topics that are generating the most engagement.
+- **Ranking Criteria**: Descending order by the **total count of ideas** associated with each active topic.
+- **Configurable Limit**: Use the `limit` query parameter (default 10) to control the number of results.
+- **Navigation**: Users can select a topic from this list to explore its ideas.
+
 ---
 
 ### Database Connections
@@ -309,13 +327,13 @@ start coverage/report/index.html
 | Test class | Scenarios covered |
 |---|---|
 | `HealthControllerTests` | DB connected → 200 Healthy |
-| `TopicsControllerTests` | Get by ID → 200, Not found → 404, Create valid → 201, Create unauthorized → 401, Get paginated → 200, Empty result → 200, Invalid params → 400 |
-| `IdeasControllerTests` | Get all → 200, Get by ID → 200, Not found → 404, Create valid → 201, Invalid model → 400, Claims extraction, Delete own → 200, Delete not found → 404, Delete not owner → 403 |
-| `VotesControllerTests` | Cast created → 200, Retracted → 200, Updated → 200, Invalid value → 400, Idea not found → 404, Update existing → 200, Update no existing → creates, Same value → 422 |
+| `TopicsControllerTests` | Get by ID → 200, Not found → 404, Create valid → 201, Create unauthorized → 401, Get paginated → 200, Invalid params → 400, Get Top Topics → 200 |
+| `IdeasControllerTests` | Get all → 200, Get by ID → 200, Not found → 404, Create valid → 201, Invalid model → 400, Claims extraction, Delete own → 200, Not found → 404, Not owner → 403, Get Most Voted → 200 |
+| `VotesControllerTests` | Cast → 200/201, Retracted → 200, Updated → 200, Invalid value → 400, Idea not found → 404, Same value → 422 |
 
 ## Coverage Baseline (April 2026)
 
-> Generated from **28 unit tests**. Run `dotnet test --collect` to get updated metrics.
+> Generated from **31 unit tests**. Run `dotnet test --collect` to get updated metrics.
 
 | Layer | Class | Notes |
 |---|---|---|
