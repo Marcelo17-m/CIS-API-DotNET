@@ -6,5 +6,7 @@ namespace CIS.Domain.Interfaces
     {
         Task<(IEnumerable<Topic> Items, int TotalCount)> GetPagedAsync(
             int page, int size, string sort);
+
+        Task<IEnumerable<Topic>> GetTopActiveByIdeaCountAsync(int count);
     }
 }

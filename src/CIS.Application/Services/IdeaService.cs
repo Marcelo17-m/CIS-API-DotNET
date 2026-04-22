@@ -28,6 +28,31 @@ namespace CIS.Application.Services
         }
 
         /// <summary>
+        /// Retrieves the most voted ideas across the platform or filtered by topic.
+        /// Results are ranked by Net Score (Upvotes - Downvotes) in descending order,
+        /// breaking ties by most recently created (CreatedAt) and then by ID.
+        /// </summary>
+        /// <param name="topicId">Optional topic identifier to filter results.</param>
+        /// <returns>A collection of ideas ordered by popularity.</returns>
+        public async Task<IEnumerable<IdeaDto>> GetMostVotedIdeasAsync(int? topicId = null)
+        {
+            var ideas = await _ideaRepo.GetAllActiveAsync();
+            
+            var query = ideas.Where(i => i.Active);
+            
+            if (topicId.HasValue)
+            {
+                query = query.Where(i => i.TopicId == topicId.Value);
+            }
+
+            return query
+                .Select(MapToDto)
+                .OrderByDescending(i => i.Score)
+                .ThenByDescending(i => i.CreatedAt)
+                .ThenByDescending(i => i.Id);
+        }
+
+        /// <summary>
         /// Returns a single idea by ID, or null if not found.
         /// </summary>
         /// <param name="id">Idea identifier.</param>
@@ -99,6 +124,7 @@ namespace CIS.Application.Services
                 TopicId = idea.TopicId,
                 AuthorName = idea.Author?.Login ?? idea.AuthorId,
                 VoteCount = idea.Votes?.Count ?? 0,
+                Score = idea.Votes?.Sum(v => v.Value) ?? 0,
                 CreatedAt = idea.CreatedAt
             };
         }

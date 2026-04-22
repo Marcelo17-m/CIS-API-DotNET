@@ -1,6 +1,7 @@
 using CIS.Application.DTOs;
 using CIS.Application.Interfaces;
 using CIS.WebAPI.Controllers;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using System.Security.Claims;
@@ -15,6 +16,36 @@ namespace CIS.Tests.Controllers
     public class TopicsControllerTests
     {
         private readonly Mock<ITopicService> _mockService = new();
+        private readonly TopicsController _controller;
+
+        /// <summary>
+        /// Initializes a new instance of the TopicsControllerTests class.
+        /// Sets up the service mock and the controller under test.
+        /// </summary>
+        public TopicsControllerTests()
+        {
+            _controller = new TopicsController(_mockService.Object);
+        }
+
+        /// <summary>
+        /// Configures a mock authenticated user in the controller's context.
+        /// </summary>
+        /// <param name="userId">The identifier of the mock user.</param>
+        private void SetUser(string userId)
+        {
+            _controller.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+                    {
+                        new Claim(ClaimTypes.NameIdentifier, userId)
+                    }, "mock"))
+                }
+            };
+        }
+
+        #region GET BY ID TESTS
 
         /// <summary>
         /// Validates that GetTopicExample returns 200 OK when topic exists.
@@ -25,9 +56,7 @@ namespace CIS.Tests.Controllers
             _mockService.Setup(s => s.GetTopicExampleAsync(1))
                 .ReturnsAsync(new TopicDto { Id = 1, Title = "Test Topic" });
 
-            var controller = new TopicsController(_mockService.Object);
-
-            var result = await controller.GetTopicExample(1);
+            var result = await _controller.GetTopicExample(1);
 
             var ok = Assert.IsType<OkObjectResult>(result.Result);
             var topic = Assert.IsType<TopicDto>(ok.Value);
@@ -43,12 +72,14 @@ namespace CIS.Tests.Controllers
             _mockService.Setup(s => s.GetTopicExampleAsync(99))
                 .ReturnsAsync((TopicDto?)null);
 
-            var controller = new TopicsController(_mockService.Object);
-
-            var result = await controller.GetTopicExample(99);
+            var result = await _controller.GetTopicExample(99);
 
             Assert.IsType<NotFoundResult>(result.Result);
         }
+
+        #endregion
+
+        #region POST TESTS
 
         /// <summary>
         /// Validates that CreateTopic returns 201 Created when request is valid and user is authenticated.
@@ -73,22 +104,9 @@ namespace CIS.Tests.Controllers
             _mockService.Setup(s => s.CreateTopicAsync(request, "test-user-id"))
                 .ReturnsAsync(response);
 
-            var controller = new TopicsController(_mockService.Object);
+            SetUser("test-user-id");
 
-            var user = new ClaimsPrincipal(new ClaimsIdentity(new[]
-            {
-                new Claim(ClaimTypes.NameIdentifier, "test-user-id")
-            }, "mock"));
-
-            controller.ControllerContext = new ControllerContext
-            {
-                HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
-                {
-                    User = user
-                }
-            };
-
-            var result = await controller.CreateTopic(request);
+            var result = await _controller.CreateTopic(request);
 
             var created = Assert.IsType<CreatedAtActionResult>(result.Result);
             var topic = Assert.IsType<TopicResponse>(created.Value);
@@ -101,22 +119,24 @@ namespace CIS.Tests.Controllers
         [Fact]
         public async Task CreateTopic_WithoutUser_ReturnsUnauthorized()
         {
-            var controller = new TopicsController(_mockService.Object);
-
             var request = new TopicRequest
             {
                 Title = "Test Topic"
             };
 
-            controller.ControllerContext = new ControllerContext
+            _controller.ControllerContext = new ControllerContext
             {
-                HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext()
+                HttpContext = new DefaultHttpContext()
             };
 
-            var result = await controller.CreateTopic(request);
+            var result = await _controller.CreateTopic(request);
 
             Assert.IsType<UnauthorizedObjectResult>(result.Result);
         }
+
+        #endregion
+
+        #region PAGINATED LIST TESTS
 
         /// <summary>
         /// Validates that GetTopics returns 200 OK with paginated content.
@@ -138,8 +158,7 @@ namespace CIS.Tests.Controllers
                 .Setup(s => s.GetTopicsAsync(It.IsAny<TopicPagedRequest>()))
                 .ReturnsAsync(pagedResponse);
 
-            var controller = new TopicsController(_mockService.Object);
-            var result = await controller.GetTopics(new TopicPagedRequest());
+            var result = await _controller.GetTopics(new TopicPagedRequest());
 
             var ok = Assert.IsType<OkObjectResult>(result.Result);
             var response = Assert.IsType<TopicPagedResponse>(ok.Value);
@@ -167,8 +186,7 @@ namespace CIS.Tests.Controllers
                 .Setup(s => s.GetTopicsAsync(It.IsAny<TopicPagedRequest>()))
                 .ReturnsAsync(pagedResponse);
 
-            var controller = new TopicsController(_mockService.Object);
-            var result = await controller.GetTopics(new TopicPagedRequest());
+            var result = await _controller.GetTopics(new TopicPagedRequest());
 
             var ok = Assert.IsType<OkObjectResult>(result.Result);
             var response = Assert.IsType<TopicPagedResponse>(ok.Value);
@@ -185,10 +203,39 @@ namespace CIS.Tests.Controllers
                 .Setup(s => s.GetTopicsAsync(It.IsAny<TopicPagedRequest>()))
                 .ThrowsAsync(new ArgumentException("ECIS-TOPIC-003: Invalid pagination parameters."));
 
-            var controller = new TopicsController(_mockService.Object);
-            var result = await controller.GetTopics(new TopicPagedRequest { Page = -1, Size = 0 });
+            var result = await _controller.GetTopics(new TopicPagedRequest { Page = -1, Size = 0 });
 
             Assert.IsType<BadRequestObjectResult>(result.Result);
         }
+
+        #endregion
+
+        #region TOP TOPICS TESTS
+
+        /// <summary>
+        /// Validates that GetTopTopics returns 200 OK with a ranked list.
+        /// </summary>
+        [Fact]
+        public async Task GetTopTopics_ReturnsOkWithRankedList()
+        {
+            var rankedTopics = new List<TopicRankingDto>
+            {
+                new TopicRankingDto { Id = 1, Title = "Popular Topic", IdeaCount = 10 },
+                new TopicRankingDto { Id = 2, Title = "Another Topic", IdeaCount = 5 }
+            };
+
+            _mockService
+                .Setup(s => s.GetTopTopicsAsync(10))
+                .ReturnsAsync(rankedTopics);
+
+            var result = await _controller.GetTopTopics(10);
+
+            var okResult = Assert.IsType<OkObjectResult>(result.Result);
+            var returnedTopics = Assert.IsType<List<TopicRankingDto>>(okResult.Value);
+            Assert.Equal(2, returnedTopics.Count);
+            Assert.Equal("Popular Topic", returnedTopics[0].Title);
+        }
+
+        #endregion
     }
 }

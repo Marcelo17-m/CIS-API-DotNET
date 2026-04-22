@@ -9,5 +9,7 @@ namespace CIS.Application.Interfaces
         Task<TopicResponse> CreateTopicAsync(TopicRequest request, string authorId);
 
         Task<TopicPagedResponse> GetTopicsAsync(TopicPagedRequest request);
+        
+        Task<IEnumerable<TopicRankingDto>> GetTopTopicsAsync(int limit);
     }
 }
