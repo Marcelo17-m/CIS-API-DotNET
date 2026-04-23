@@ -33,10 +33,12 @@ Default port: `http://localhost:5229`
 | `GET` | `/api/v1/votes/ideas/{ideaId}` | **Yes** | Get vote _(example)_ |
 | `GET` | `/scalar/v1` | No | Scalar UI — interactive OpenAPI documentation and execution |
 | `DELETE` | `/api/v1/ideas/{id}` | **Yes** | Soft-delete an idea (sets active = false) |
+| `PUT` | `/api/v1/ideas/{id}` | **Yes** | Partially update an idea (title, description, topicId — all optional) |
 | `POST` | `/api/v1/ideas/{ideaId}/vote` | **Yes** | Cast, retract or update a vote on an idea |
 | `PUT` | `/api/v1/ideas/{ideaId}/vote` | **Yes** | Update an existing vote (creates if none exists) |
 | `GET` | `/api/v1/ideas/most-voted` | **Yes** | Get ideas ranked by net score (popularity) |
 | `GET` | `/api/v1/topics/top` | **Yes** | Get topics ranked by number of ideas |
+
 
 ### Pending implementation
 
@@ -44,7 +46,6 @@ Default port: `http://localhost:5229`
 |--------|-----|:---:|-------------|
 | `PUT` | `/api/v1/topics/{id}` | **Yes** | Update a topic |
 | `DELETE` | `/api/v1/topics/{id}` | **Yes** | Delete a topic |
-| `PUT` | `/api/v1/ideas/{id}` | **Yes** | Update an idea |
 
 > **How to authenticate:** call `POST /api/v1/auth/login` on the **Java Users API** to obtain a JWT token. In Scalar UI click the **Bearer** button at the top and paste the token — it will be sent automatically on all protected requests.
 
