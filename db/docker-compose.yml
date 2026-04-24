@@ -16,7 +16,7 @@ services:
       - "${MONGO_PORT:-27017}:27017"   # host:container
 
     volumes:
-      - mongo_data:/data/db                          # datos persistentes
+      - mongo_data:/data/db                          # persistent data
       - ./mongo-init/init.js:/docker-entrypoint-initdb.d/init.js:ro
 
     networks:
@@ -28,7 +28,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # Opcional — UI para ver la BD visualmente
+  # Optional — web-based management interface for the database service
   mongo-express:
     image: mongo-express:1.0.2
     container_name: cis-mongo-express

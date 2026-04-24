@@ -1,14 +1,14 @@
-// Se ejecuta automáticamente la primera vez que levanta el contenedor
+// Runs automatically the first time the container starts up
 db = db.getSiblingDB('cis_db');
 
-// Crear usuario específico para la aplicación (no usar root en la app)
+// Create a dedicated user for the app (do not use root in the app)
 db.createUser({
   user: 'cis_user',
   pwd: 'cis_user_pass',
   roles: [{ role: 'readWrite', db: 'cis_db' }]
 });
 
-// Crear colecciones iniciales
+// Create initial collections
 db.createCollection('users');
 db.createCollection('topics');
 db.createCollection('ideas');
