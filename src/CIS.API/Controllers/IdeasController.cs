@@ -132,6 +132,43 @@ namespace CIS.WebAPI.Controllers
             }
         }
 
+        /// <summary>
+        /// Partially updates an existing idea.
+        /// Only the fields included in the request body are modified.
+        /// </summary>
+        /// <param name="id">Idea identifier.</param>
+        /// <param name="request">Update payload — title, description and/or topicId are optional.</param>
+        /// <returns>
+        /// 200 OK with the updated idea object if successful.
+        /// 404 Not Found if the idea does not exist or is inactive.
+        /// 400 Bad Request if validation fails.
+        /// 401 Unauthorized if token is missing or invalid.
+        /// </returns>
+        [HttpPatch("{id}")]
+        [Authorize]
+        [ProducesResponseType(typeof(IdeaDto), 200)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(401)]
+        [ProducesResponseType(403)]
+        [ProducesResponseType(404)]
+        public async Task<ActionResult<IdeaDto>> UpdateIdea(int id, [FromBody] UpdateIdeaRequest request)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage);
+                return BadRequest(new { errors });
+            }
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            var result = await _ideaService.UpdateIdeaAsync(id, request, userId);
+            if (result == null) return NotFound(new { error = "Idea not found" });
+            return Ok(result);
+        }
+
         #endregion
     }
 }

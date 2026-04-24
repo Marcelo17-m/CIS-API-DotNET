@@ -12,6 +12,7 @@ namespace CIS.Application.Interfaces
         Task<IEnumerable<IdeaDto>> GetMostVotedIdeasAsync(int? topicId = null);
         Task<IdeaDto?> GetIdeaByIdAsync(int id);
         Task<IdeaDto> CreateIdeaAsync(IdeaRequest request, string authorId);
+        Task<IdeaDto?> UpdateIdeaAsync(int id, UpdateIdeaRequest request, string userId);
         Task<bool> DeleteIdeaAsync(int id, string userId);
     }
 }
