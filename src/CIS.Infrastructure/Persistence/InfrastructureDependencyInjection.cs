@@ -37,6 +37,7 @@ namespace CIS.Infrastructure.Persistence
             services.AddScoped<ITopicRepository, TopicRepository>();
             services.AddScoped<IIdeaRepository, IdeaRepository>();
             services.AddScoped<IVoteRepository, VoteRepository>();
+            services.AddScoped<IUserRepository, UserRepository>();
 
             #endregion
 

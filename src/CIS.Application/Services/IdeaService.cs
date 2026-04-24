@@ -9,10 +9,12 @@ namespace CIS.Application.Services
     {
         #region Constructor
         private readonly IIdeaRepository _ideaRepo;
+        private readonly IUserRepository _userRepo;
 
-        public IdeaService(IIdeaRepository ideaRepo)
+        public IdeaService(IIdeaRepository ideaRepo, IUserRepository userRepo)
         {
             _ideaRepo = ideaRepo;
+            _userRepo = userRepo;
         }
         #endregion
 
@@ -76,6 +78,10 @@ namespace CIS.Application.Services
         /// <returns>The created idea as DTO.</returns>
         public async Task<IdeaDto> CreateIdeaAsync(IdeaRequest request, string authorId)
         {
+            var userExists = await _userRepo.ExistsAsync(authorId);
+            if (!userExists)
+                throw new KeyNotFoundException($"User '{authorId}' not found.");
+
             var idea = new Idea
             {
                 Title = request.Title,

@@ -104,6 +104,7 @@ namespace CIS.WebAPI.Controllers
         [ProducesResponseType(typeof(TopicResponse), 201)]
         [ProducesResponseType(400)]
         [ProducesResponseType(401)]
+        [ProducesResponseType(404)]
         public async Task<ActionResult<TopicResponse>> CreateTopic([FromBody] TopicRequest request)
         {
             if (!ModelState.IsValid)
@@ -122,9 +123,15 @@ namespace CIS.WebAPI.Controllers
                 return Unauthorized(new { message = "Invalid or missing token" });
             }
 
-            var result = await _topicService.CreateTopicAsync(request, userId);
-
-            return CreatedAtAction(nameof(GetTopicExample), new { id = result.Id }, result);
+            try
+            {
+                var result = await _topicService.CreateTopicAsync(request, userId);
+                return CreatedAtAction(nameof(GetTopicExample), new { id = result.Id }, result);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { error = ex.Message });
+            }
         }
 
         #endregion

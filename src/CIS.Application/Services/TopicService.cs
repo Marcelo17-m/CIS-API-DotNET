@@ -9,10 +9,12 @@ namespace CIS.Application.Services
     {
         #region Constructor
         private readonly ITopicRepository _topicRepo;
+        private readonly IUserRepository _userRepo;
 
-        public TopicService(ITopicRepository topicRepo)
+        public TopicService(ITopicRepository topicRepo, IUserRepository userRepo)
         {
             _topicRepo = topicRepo;
+            _userRepo = userRepo;
         }
         #endregion
 
@@ -26,6 +28,10 @@ namespace CIS.Application.Services
         /// <returns>The created topic response DTO.</returns>
         public async Task<TopicResponse> CreateTopicAsync(TopicRequest request, string authorId)
         {
+            var userExists = await _userRepo.ExistsAsync(authorId);
+            if (!userExists)
+                throw new KeyNotFoundException($"User '{authorId}' not found.");
+
             var topic = new Topic
             {
                 Title = request.Title,
