@@ -110,6 +110,28 @@ namespace CIS.Application.Services
             return true;
         }
 
+        public async Task<IdeaDto?> UpdateIdeaAsync(int id, UpdateIdeaRequest request, string userId)
+        {
+            var idea = await _ideaRepo.GetByIdAsync(id);
+            if (idea is null || !idea.Active) return null;
+            
+            if (idea.AuthorId != userId) 
+                throw new UnauthorizedAccessException("You can only update your own ideas.");
+
+            if (request.Title is not null)
+                idea.Title = request.Title;
+
+            if (request.Description is not null)
+                idea.Description = request.Description;
+
+            if (request.TopicId is not null)
+                idea.TopicId = request.TopicId.Value;
+
+            await _ideaRepo.UpdateAsync(idea);
+            
+            return MapToDto(idea);
+        }
+
         #endregion
 
         #region Mapping

@@ -315,5 +315,99 @@ namespace CIS.Tests.Controllers
 
         #endregion  
 
+        #region PUT Tests
+
+        /// <summary>
+        /// Validates that UpdateIdea returns 200 OK with updated idea when found.
+        /// </summary>
+        [Fact]
+        public async Task UpdateIdea_WhenFound_ReturnsOkWithUpdatedIdea()
+        {
+            var request = new UpdateIdeaRequest { Title = "Updated Title" };
+            var updated = new IdeaDto { Id = 1, Title = "Updated Title" };
+
+            _mockService
+                .Setup(s => s.UpdateIdeaAsync(1, request, TestUserId))
+                .ReturnsAsync(updated);
+
+            SetUser(TestUserId);
+            var result = await _controller.UpdateIdea(1, request);
+
+            var ok = Assert.IsType<OkObjectResult>(result.Result);
+            var returnedIdea = Assert.IsType<IdeaDto>(ok.Value);
+            Assert.Equal("Updated Title", returnedIdea.Title);
+        }
+
+        /// <summary>
+        /// Validates that UpdateIdea returns 404 Not Found when idea does not exist.
+        /// </summary>
+        [Fact]
+        public async Task UpdateIdea_WhenNotFound_ReturnsNotFound()
+        {
+            var request = new UpdateIdeaRequest { Title = "Updated Title" };
+
+            _mockService
+                .Setup(s => s.UpdateIdeaAsync(99, request, TestUserId))
+                .ReturnsAsync((IdeaDto?)null);
+
+            SetUser(TestUserId);
+            var result = await _controller.UpdateIdea(99, request);
+
+            Assert.IsType<NotFoundObjectResult>(result.Result);
+        }   
+
+        /// <summary>
+        /// Validates that UpdateIdea returns 400 Bad Request when model state is invalid.
+        /// </summary>
+        [Fact]
+        public async Task UpdateIdea_WhenInvalidModelState_ReturnsBadRequest()
+        {
+            var request = new UpdateIdeaRequest { Title = new string('A', 101) }; // excede MaxLength
+            _controller.ModelState.AddModelError("Title", "ECIS-IDEA-002: Title exceeds max length");
+
+            SetUser(TestUserId);
+            var result = await _controller.UpdateIdea(1, request);
+
+            Assert.IsType<BadRequestObjectResult>(result.Result);
+        }
+
+
+        /// <summary>
+        /// Validates that UpdateIdea only updates the fields that are provided.
+        /// Verifies service is called once with the correct parameters.
+        /// </summary>
+        [Fact]
+        public async Task UpdateIdea_OnlyUpdatesProvidedFields_CallsServiceOnce()
+        {
+            var request = new UpdateIdeaRequest { Description = "Only description update" };
+            var updated = new IdeaDto { Id = 1, Title = "Original Title", Description = "Only description update"};
+
+            _mockService
+                .Setup(s => s.UpdateIdeaAsync(1, request, TestUserId))
+                .ReturnsAsync(updated);
+
+            SetUser(TestUserId);
+            await _controller.UpdateIdea(1, request);
+
+            _mockService.Verify(s => s.UpdateIdeaAsync(1, request, TestUserId), Times.Once);
+
+        }
+
+        [Fact]
+        public async Task UpdateIdea_WhenNotOwner_ReturnsForbidden()
+        {
+            var request = new UpdateIdeaRequest { Title = "Hacked Title" };
+
+            _mockService.Setup(s => s.UpdateIdeaAsync(1, request, TestUserId))
+                .ThrowsAsync(new UnauthorizedAccessException("You can only update your own ideas."));
+
+            SetUser(TestUserId);
+            var result = await _controller.UpdateIdea(1, request);
+
+            var objResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal(403, objResult.StatusCode);
+        }
+
+        #endregion
     }
 }
