@@ -13,11 +13,13 @@ namespace CIS.Application.Services
         #region Constructor
         private readonly IVoteRepository _voteRepo;
         private readonly IIdeaRepository _ideaRepo;
+        private readonly IUserRepository _userRepo;
 
-        public VoteService(IVoteRepository voteRepo, IIdeaRepository ideaRepo)
+        public VoteService(IVoteRepository voteRepo, IIdeaRepository ideaRepo, IUserRepository userRepo)
         {
             _voteRepo = voteRepo;
             _ideaRepo = ideaRepo;
+            _userRepo = userRepo;
         }
 
         #endregion
@@ -43,8 +45,9 @@ namespace CIS.Application.Services
             var idea = await _ideaRepo.GetByIdAsync(ideaId)
                 ?? throw new KeyNotFoundException("Idea {ideaId} not found.");
 
-            //if (idea.State != "Published")
-                //throw new InvalidOperationException("You can only vote on published ideas.");
+            var userExists = await _userRepo.ExistsAsync(userId);
+            if (!userExists)
+                throw new KeyNotFoundException($"User '{userId}' not found.");
 
             var existingVote = await _voteRepo.GetByIdeaAndUserAsync(userId, ideaId);
             string action;

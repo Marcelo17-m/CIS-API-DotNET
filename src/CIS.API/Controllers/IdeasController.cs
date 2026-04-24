@@ -82,6 +82,7 @@ namespace CIS.WebAPI.Controllers
         [ProducesResponseType(typeof(IdeaDto), 201)]
         [ProducesResponseType(400)]
         [ProducesResponseType(401)]
+        [ProducesResponseType(404)]
         public async Task<ActionResult<IdeaDto>> CreateIdea([FromBody] IdeaRequest request)
         {
             if (!ModelState.IsValid)
@@ -95,9 +96,15 @@ namespace CIS.WebAPI.Controllers
             string authorId = User.FindFirstValue(ClaimTypes.NameIdentifier)
                 ?? throw new InvalidOperationException("User ID claim is missing.");
 
-            var result = await _ideaService.CreateIdeaAsync(request, authorId);
-
-            return CreatedAtAction(nameof(GetIdeaById), new { id = result.Id }, result);
+            try
+            {
+                var result = await _ideaService.CreateIdeaAsync(request, authorId);
+                return CreatedAtAction(nameof(GetIdeaById), new { id = result.Id }, result);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { error = ex.Message });
+            }
         }
 
         /// <summary>

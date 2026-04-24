@@ -81,7 +81,7 @@ namespace CIS.WebAPI.Controllers
             }
             catch (KeyNotFoundException ex)
             {
-                return BadRequest(ex.Message);
+                return NotFound(new { error = ex.Message });
             }
             catch (InvalidOperationException ex)
             {
@@ -89,7 +89,6 @@ namespace CIS.WebAPI.Controllers
             }
             catch (Exception)
             {
-                // Log the exception (not implemented here)
                 return StatusCode(500, "An error occurred while processing your vote.");
             }
         }
