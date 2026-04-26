@@ -66,10 +66,12 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
-// DB Context
+/// <summary> 
+/// if we want to switch to MongoDB, we just change this line to and delete the one before:
+/// builder.Services.AddMongoInfrastructure(builder.Configuration);
+/// </summary>
 builder.Services.AddInfrastructure(builder.Configuration);
-// if we want to switch to MongoDB, we just change this line to and delete the one before:
-// builder.Services.AddMongoInfrastructure(builder.Configuration);
+
 
 // JWT Auth
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
