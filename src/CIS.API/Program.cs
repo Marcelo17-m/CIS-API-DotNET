@@ -1,3 +1,5 @@
+using CIS.API.Configuration;
+using CIS.API.Middleware;
 using CIS.Application.Interfaces;
 using CIS.Application.Services;
 using CIS.Domain.Interfaces;
@@ -14,6 +16,10 @@ using System.Text;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+
+// Maintenance options
+builder.Services.Configure<MaintenanceOptions>(
+    builder.Configuration.GetSection(MaintenanceOptions.SectionName));
 
 // OpenAPI
 builder.Services.AddOpenApi(options =>
@@ -90,6 +96,10 @@ app.MapScalarApiReference(options =>
 
 app.UseHttpsRedirection();
 app.UseAuthentication();
+
+// Maintenance middleware 
+app.UseMiddleware<MaintenanceMiddleware>();
+
 app.UseAuthorization();
 app.MapControllers();
 
