@@ -1,9 +1,13 @@
 using CIS.API.Configuration;
 using CIS.API.Middleware;
+using CIS.API.Configuration;
+using CIS.API.Middleware;
 using CIS.Application.Interfaces;
 using CIS.Application.Services;
 using CIS.Domain.Interfaces;
 using CIS.Infrastructure.Persistence;
+using CIS.Infrastructure.MongoDb;
+using CIS.Infrastructure.MongoDb.Persistence;
 using CIS.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -66,11 +70,24 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
-/// <summary> 
-/// if we want to switch to MongoDB, we just change this line to and delete the one before:
-/// builder.Services.AddMongoInfrastructure(builder.Configuration);
+
+/// <summary>
+/// Registers the persistence infrastructure according to the configured database provider.
+/// Uses MongoDB repositories when DatabaseProvider is MongoDB; otherwise uses the default MySQL/EF Core infrastructure.
 /// </summary>
-builder.Services.AddInfrastructure(builder.Configuration);
+void AddPersistenceInfrastructure(IServiceCollection services, IConfiguration configuration)
+{
+    var dbProvider = configuration["DatabaseProvider"] ?? "MySQL";
+
+    if (dbProvider.Equals("MongoDB", StringComparison.OrdinalIgnoreCase))
+    {
+        services.AddMongoInfrastructure(configuration);
+    }
+    else
+    {
+        services.AddInfrastructure(configuration);
+    }
+}
 
 
 // JWT Auth
@@ -88,6 +105,23 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 var app = builder.Build();
+
+#region Database Migrations
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetService<CisDbContext>();
+    if (dbContext != null)
+    {
+        dbContext.Database.Migrate();
+    }
+
+    var mongoContext = scope.ServiceProvider.GetService<MongoDbContext>();
+    if (mongoContext != null)
+    {
+        await mongoContext.EnsureCollectionsCreatedAsync();
+    }
+}
+#endregion
 
 app.MapOpenApi();
 app.MapScalarApiReference(options =>

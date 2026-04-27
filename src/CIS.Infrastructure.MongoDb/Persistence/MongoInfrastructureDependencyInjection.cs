@@ -19,6 +19,7 @@ namespace CIS.Infrastructure.MongoDb
             IConfiguration configuration)
         {
             #region MongoDB Context
+            MongoDbContext.ConfigureMappings();
             services.AddSingleton<MongoDbContext>();
 
             #endregion
@@ -28,6 +29,7 @@ namespace CIS.Infrastructure.MongoDb
             services.AddScoped<ITopicRepository, MongoTopicRepository>();
             services.AddScoped<IIdeaRepository, MongoIdeaRepository>();
             services.AddScoped<IVoteRepository, MongoVoteRepository>();
+            services.AddScoped<IUserRepository, MongoUserRepository>();
 
             #endregion
 

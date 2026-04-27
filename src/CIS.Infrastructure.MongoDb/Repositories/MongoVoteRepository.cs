@@ -32,6 +32,11 @@ namespace CIS.Infrastructure.MongoDb.Repositories
 
         public async Task AddAsync(Vote vote)
         {
+            if (vote.Id <= 0)
+            {
+                vote.Id = await GetNextIdAsync();
+            }
+
             await _votes.InsertOneAsync(vote);
         }
 
@@ -75,5 +80,16 @@ namespace CIS.Infrastructure.MongoDb.Repositories
         }
 
         #endregion
+
+        private async Task<int> GetNextIdAsync()
+        {
+            var lastVote = await _votes
+                .Find(_ => true)
+                .SortByDescending(v => v.Id)
+                .Limit(1)
+                .FirstOrDefaultAsync();
+
+            return (lastVote?.Id ?? 0) + 1;
+        }
     }
 }
