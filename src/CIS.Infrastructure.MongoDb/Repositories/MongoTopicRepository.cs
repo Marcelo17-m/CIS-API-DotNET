@@ -11,10 +11,12 @@ namespace CIS.Infrastructure.MongoDb.Repositories
     public class MongoTopicRepository : ITopicRepository
     {
         private readonly IMongoCollection<Topic> _topics;
+        private readonly IMongoCollection<Idea> _ideas;
 
         public MongoTopicRepository(MongoDbContext context)
         {
-            _topics = context.GetCollection<Topic>("topics");
+            _topics = context.GetCollection<Topic>(MongoDbContext.TopicsCollection);
+            _ideas = context.GetCollection<Idea>(MongoDbContext.IdeasCollection);
         }
 
         #region IRepository<Topic>
@@ -31,6 +33,11 @@ namespace CIS.Infrastructure.MongoDb.Repositories
 
         public async Task AddAsync(Topic topic)
         {
+            if (topic.Id <= 0)
+            {
+                topic.Id = await GetNextIdAsync();
+            }
+
             await _topics.InsertOneAsync(topic);
         }
 
@@ -80,14 +87,42 @@ namespace CIS.Infrastructure.MongoDb.Repositories
         /// </summary>
         public async Task<IEnumerable<Topic>> GetTopActiveByIdeaCountAsync(int count)
         {
-            return await _topics
+            var topics = await _topics
                 .Find(t => t.Active)
-                .SortByDescending(t => t.Ideas.Count)
-                .Limit(count)
                 .ToListAsync();
+
+            var topicIds = topics.Select(t => t.Id).ToList();
+            var ideas = await _ideas
+                .Find(i => topicIds.Contains(i.TopicId) && i.Active)
+                .ToListAsync();
+
+            var ideasByTopicId = ideas.GroupBy(i => i.TopicId).ToDictionary(g => g.Key, g => g.ToList());
+
+            foreach (var topic in topics)
+            {
+                topic.Ideas = ideasByTopicId.TryGetValue(topic.Id, out var topicIdeas)
+                    ? topicIdeas
+                    : new List<Idea>();
+            }
+
+            return topics
+                .OrderByDescending(t => t.Ideas.Count)
+                .Take(count)
+                .ToList();
         }
 
         #endregion
+
+        private async Task<int> GetNextIdAsync()
+        {
+            var lastTopic = await _topics
+                .Find(_ => true)
+                .SortByDescending(t => t.Id)
+                .Limit(1)
+                .FirstOrDefaultAsync();
+
+            return (lastTopic?.Id ?? 0) + 1;
+        }
 
     }
 }
