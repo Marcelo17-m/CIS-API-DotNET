@@ -10,6 +10,24 @@ This repository contains the **.NET CIS API**, part of the CIS (Collaborative Id
 
 An ASP.NET Core 9 Web API following Clean Architecture to manage Topics, Ideas, and Votes.
 
+## Infrastructure Configuration
+
+The API supports a dual-infrastructure setup (MySQL and MongoDB). You can switch between them without changing the code by modifying the `appsettings.json` or using environment variables.
+
+### Database Provider
+In `src/CIS.API/appsettings.json`, locate the `DatabaseProvider` property:
+- `"MySQL"` (Default): Uses Entity Framework Core with MySQL.
+- `"MongoDB"`: Uses MongoDB Driver with automatic collection creation.
+
+```json
+{
+  "DatabaseProvider": "MySQL",
+  ...
+}
+```
+
+---
+
 ## Build and Run
 ```bash
 dotnet build src/CIS.sln
@@ -218,6 +236,26 @@ Displays topics that are generating the most engagement.
 - **Ranking Criteria**: Descending order by the **total count of ideas** associated with each active topic.
 - **Configurable Limit**: Use the `limit` query parameter (default 10) to control the number of results.
 - **Navigation**: Users can select a topic from this list to explore its ideas.
+
+---
+
+### Database Population (Dummy Data)
+
+For development and testing, you can populate the databases with dummy data using the standalone Python tool located in `db/population`.
+
+1.  **Setup**: Navigate to `db/population` and install dependencies:
+    ```bash
+    python -m pip install mysql-connector-python pymongo python-dotenv faker
+    ```
+2.  **Run**: Configure the `.env` file and execute:
+    ```bash
+    python populate.py
+    ```
+
+> [!TIP]
+> If your database migrations fail because tables already exist, run `python clean_db.py` from the project root to reset your MySQL database before running the migrations again.
+
+For more details, see the [Population README](db/population/README.md).
 
 ---
 
