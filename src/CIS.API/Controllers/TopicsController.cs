@@ -134,7 +134,88 @@ namespace CIS.WebAPI.Controllers
             }
         }
 
-        #endregion
+        /// <summary>
+        /// Updates an existing topic. Only the author can update.
+        /// </summary>
+        /// <param name="id">Topic ID.</param>
+        /// <param name="request">Updated title (required) and description (optional).</param>
+        /// <returns>Updated topic or error.</returns>
+        [HttpPut("{id}")]
+        [Authorize]
+        [ProducesResponseType(typeof(TopicResponse), 200)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(401)]
+        [ProducesResponseType(403)]
+        [ProducesResponseType(404)]
+        public async Task<ActionResult<TopicResponse>> UpdateTopic(int id, [FromBody] TopicRequest request)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errors = ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage);
+                return BadRequest(new { errors });
+            }
 
+            var login = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(login))
+                return Unauthorized(new { message = "Invalid token" });
+
+            try
+            {
+                var result = await _topicService.UpdateTopicAsync(id, request, login);
+                if (result == null)
+                    return NotFound(new { error = "ECIS-TOPIC-004: Topic not found or already deleted" });
+                return Ok(result);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(403, new { error = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { error = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { error = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Soft deletes a topic. Only the author can delete.
+        /// </summary>
+        /// <param name="id">Topic ID.</param>
+        /// <returns>200 OK with confirmation message, or error.</returns>
+        [HttpDelete("{id}")]
+        [Authorize]
+        [ProducesResponseType(200)]
+        [ProducesResponseType(401)]
+        [ProducesResponseType(403)]
+        [ProducesResponseType(404)]
+        public async Task<IActionResult> DeleteTopic(int id)
+        {
+            var login = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(login))
+                return Unauthorized(new { message = "Invalid token" });
+
+            try
+            {
+                var deleted = await _topicService.DeleteTopicAsync(id, login);
+                if (!deleted)
+                    return NotFound(new { error = "ECIS-TOPIC-004: Topic not found or already deleted" });
+                return Ok(new { message = "Topic deleted successfully" });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(403, new { error = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { error = ex.Message });
+            }
+        }
+
+        #endregion
     }
 }
