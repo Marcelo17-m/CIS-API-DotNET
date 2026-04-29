@@ -21,7 +21,7 @@ namespace CIS.Infrastructure.MongoDb.Repositories
 
         public Task<User?> GetByIdAsync(int id)
         {
-            return Task.FromResult<User?>(null); 
+            return Task.FromResult<User?>(null);
         }
 
         public async Task<IEnumerable<User>> GetAllAsync()
@@ -56,6 +56,11 @@ namespace CIS.Infrastructure.MongoDb.Repositories
         public async Task<bool> ExistsAsync(string id)
         {
             return await _users.Find(u => u.Id == id).AnyAsync();
+        }
+
+        public async Task<User?> GetByLoginAsync(string login)
+        {
+            return await _users.Find(u => u.Login == login).FirstOrDefaultAsync();
         }
 
         #endregion

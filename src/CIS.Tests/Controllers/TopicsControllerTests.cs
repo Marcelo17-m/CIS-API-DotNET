@@ -11,26 +11,22 @@ namespace CIS.Tests.Controllers
 {
     /// <summary>
     /// Unit tests for TopicsController.
-    /// Validates behavior for topic retrieval and creation endpoints.
+    /// Validates behavior for topic retrieval, creation, update, and deletion endpoints.
     /// </summary>
     public class TopicsControllerTests
     {
         private readonly Mock<ITopicService> _mockService = new();
         private readonly TopicsController _controller;
 
-        /// <summary>
-        /// Initializes a new instance of the TopicsControllerTests class.
-        /// Sets up the service mock and the controller under test.
-        /// </summary>
         public TopicsControllerTests()
         {
             _controller = new TopicsController(_mockService.Object);
         }
 
         /// <summary>
-        /// Configures a mock authenticated user in the controller's context.
+        /// Helper to set an authenticated user in the controller's HttpContext.
         /// </summary>
-        /// <param name="userId">The identifier of the mock user.</param>
+        /// <param name="userId">The user login (NameIdentifier).</param>
         private void SetUser(string userId)
         {
             _controller.ControllerContext = new ControllerContext
@@ -48,7 +44,7 @@ namespace CIS.Tests.Controllers
         #region GET BY ID TESTS
 
         /// <summary>
-        /// Validates that GetTopicExample returns 200 OK when topic exists.
+        /// Verifies that GetTopicExample returns 200 OK with the topic when it exists.
         /// </summary>
         [Fact]
         public async Task GetTopicExample_WhenFound_ReturnsOk()
@@ -64,7 +60,7 @@ namespace CIS.Tests.Controllers
         }
 
         /// <summary>
-        /// Validates that GetTopicExample returns 404 Not Found when topic does not exist.
+        /// Verifies that GetTopicExample returns 404 Not Found when the topic does not exist.
         /// </summary>
         [Fact]
         public async Task GetTopicExample_WhenNotFound_ReturnsNotFound()
@@ -82,7 +78,7 @@ namespace CIS.Tests.Controllers
         #region POST TESTS
 
         /// <summary>
-        /// Validates that CreateTopic returns 201 Created when request is valid and user is authenticated.
+        /// Verifies that CreateTopic returns 201 Created with the new topic when the request is valid and the user is authenticated.
         /// </summary>
         [Fact]
         public async Task CreateTopic_WithValidRequest_ReturnsCreated()
@@ -114,15 +110,12 @@ namespace CIS.Tests.Controllers
         }
 
         /// <summary>
-        /// Validates that CreateTopic returns 401 Unauthorized when user is missing from JWT context.
+        /// Verifies that CreateTopic returns 401 Unauthorized when the user is not authenticated.
         /// </summary>
         [Fact]
         public async Task CreateTopic_WithoutUser_ReturnsUnauthorized()
         {
-            var request = new TopicRequest
-            {
-                Title = "Test Topic"
-            };
+            var request = new TopicRequest { Title = "Test Topic" };
 
             _controller.ControllerContext = new ControllerContext
             {
@@ -139,14 +132,14 @@ namespace CIS.Tests.Controllers
         #region PAGINATED LIST TESTS
 
         /// <summary>
-        /// Validates that GetTopics returns 200 OK with paginated content.
+        /// Verifies that GetTopics returns 200 OK with paginated content when parameters are valid.
         /// </summary>
         [Fact]
         public async Task GetTopics_WithValidParams_ReturnsOkWithContent()
         {
             var pagedResponse = new TopicPagedResponse
             {
-                Content = new List<TopicResponse> {new () { Id = 1, Title = "Test Topic" }},
+                Content = new List<TopicResponse> { new() { Id = 1, Title = "Test Topic" } },
                 Page = 1,
                 Size = 10,
                 TotalElements = 1,
@@ -154,8 +147,7 @@ namespace CIS.Tests.Controllers
                 Last = true
             };
 
-            _mockService
-                .Setup(s => s.GetTopicsAsync(It.IsAny<TopicPagedRequest>()))
+            _mockService.Setup(s => s.GetTopicsAsync(It.IsAny<TopicPagedRequest>()))
                 .ReturnsAsync(pagedResponse);
 
             var result = await _controller.GetTopics(new TopicPagedRequest());
@@ -167,7 +159,7 @@ namespace CIS.Tests.Controllers
         }
 
         /// <summary>
-        /// Validates that Get returns empty content when no topics match the criteria.
+        /// Verifies that GetTopics returns 200 OK with an empty content when there are no topics.
         /// </summary>
         [Fact]
         public async Task GetTopics_WhenNoTopics_ReturnsOkWithEmptyContent()
@@ -182,8 +174,7 @@ namespace CIS.Tests.Controllers
                 Last = true
             };
 
-            _mockService
-                .Setup(s => s.GetTopicsAsync(It.IsAny<TopicPagedRequest>()))
+            _mockService.Setup(s => s.GetTopicsAsync(It.IsAny<TopicPagedRequest>()))
                 .ReturnsAsync(pagedResponse);
 
             var result = await _controller.GetTopics(new TopicPagedRequest());
@@ -194,13 +185,12 @@ namespace CIS.Tests.Controllers
         }
 
         /// <summary>
-        /// Validates that GetTopics returns 400 Bad Request when pagination parameters are invalid.
+        /// Verifies that GetTopics returns 400 Bad Request when pagination parameters are invalid.
         /// </summary>
         [Fact]
         public async Task GetTopics_InvalidParams_ReturnsBadRequest()
         {
-            _mockService
-                .Setup(s => s.GetTopicsAsync(It.IsAny<TopicPagedRequest>()))
+            _mockService.Setup(s => s.GetTopicsAsync(It.IsAny<TopicPagedRequest>()))
                 .ThrowsAsync(new ArgumentException("ECIS-TOPIC-003: Invalid pagination parameters."));
 
             var result = await _controller.GetTopics(new TopicPagedRequest { Page = -1, Size = 0 });
@@ -213,19 +203,18 @@ namespace CIS.Tests.Controllers
         #region TOP TOPICS TESTS
 
         /// <summary>
-        /// Validates that GetTopTopics returns 200 OK with a ranked list.
+        /// Verifies that GetTopTopics returns 200 OK with a ranked list of topics.
         /// </summary>
         [Fact]
         public async Task GetTopTopics_ReturnsOkWithRankedList()
         {
             var rankedTopics = new List<TopicRankingDto>
             {
-                new TopicRankingDto { Id = 1, Title = "Popular Topic", IdeaCount = 10 },
-                new TopicRankingDto { Id = 2, Title = "Another Topic", IdeaCount = 5 }
+                new() { Id = 1, Title = "Popular Topic", IdeaCount = 10 },
+                new() { Id = 2, Title = "Another Topic", IdeaCount = 5 }
             };
 
-            _mockService
-                .Setup(s => s.GetTopTopicsAsync(10))
+            _mockService.Setup(s => s.GetTopTopicsAsync(10))
                 .ReturnsAsync(rankedTopics);
 
             var result = await _controller.GetTopTopics(10);
@@ -234,6 +223,123 @@ namespace CIS.Tests.Controllers
             var returnedTopics = Assert.IsType<List<TopicRankingDto>>(okResult.Value);
             Assert.Equal(2, returnedTopics.Count);
             Assert.Equal("Popular Topic", returnedTopics[0].Title);
+        }
+
+        #endregion
+
+        #region UPDATE TOPIC TESTS
+
+        /// <summary>
+        /// Verifies that UpdateTopic returns 200 OK with the updated topic when the user is the author.
+        /// </summary>
+        [Fact]
+        public async Task UpdateTopic_WhenValid_ReturnsOk()
+        {
+            var request = new TopicRequest { Title = "Updated Title", Description = "Updated Desc" };
+            var response = new TopicResponse { Id = 1, Title = "Updated Title" };
+
+            _mockService.Setup(s => s.UpdateTopicAsync(1, request, "test-user"))
+                .ReturnsAsync(response);
+
+            SetUser("test-user");
+
+            var result = await _controller.UpdateTopic(1, request);
+
+            var okResult = Assert.IsType<OkObjectResult>(result.Result);
+            var topic = Assert.IsType<TopicResponse>(okResult.Value);
+            Assert.Equal("Updated Title", topic.Title);
+        }
+
+        /// <summary>
+        /// Verifies that UpdateTopic returns 404 Not Found when the topic does not exist.
+        /// </summary>
+        [Fact]
+        public async Task UpdateTopic_WhenNotFound_ReturnsNotFound()
+        {
+            var request = new TopicRequest { Title = "Updated Title" };
+
+            _mockService.Setup(s => s.UpdateTopicAsync(1, request, "test-user"))
+                .ReturnsAsync((TopicResponse?)null);
+
+            SetUser("test-user");
+
+            var result = await _controller.UpdateTopic(1, request);
+
+            Assert.IsType<NotFoundObjectResult>(result.Result);
+        }
+
+        /// <summary>
+        /// Verifies that UpdateTopic returns 403 Forbidden when the user is not the author.
+        /// </summary>
+        [Fact]
+        public async Task UpdateTopic_WhenUnauthorized_ReturnsForbidden()
+        {
+            var request = new TopicRequest { Title = "Hacked" };
+
+            _mockService.Setup(s => s.UpdateTopicAsync(1, request, "test-user"))
+                .ThrowsAsync(new UnauthorizedAccessException("Not the author"));
+
+            SetUser("test-user");
+
+            var result = await _controller.UpdateTopic(1, request);
+
+            var statusCodeResult = Assert.IsType<ObjectResult>(result.Result);
+            Assert.Equal(403, statusCodeResult.StatusCode);
+        }
+
+        #endregion
+
+        #region DELETE TOPIC TESTS
+
+        /// <summary>
+        /// Verifies that DeleteTopic returns 200 OK with a confirmation message when the topic is deleted successfully.
+        /// </summary>
+        [Fact]
+        public async Task DeleteTopic_WhenExists_ReturnsOkWithMessage()
+        {
+            _mockService.Setup(s => s.DeleteTopicAsync(1, "test-user"))
+                .ReturnsAsync(true);
+
+            SetUser("test-user");
+
+            var result = await _controller.DeleteTopic(1);
+
+            var okResult = Assert.IsType<OkObjectResult>(result);
+            var message = okResult.Value as dynamic;
+            Assert.Equal("Topic deleted successfully", message?.message);
+        }
+
+        /// <summary>
+        /// Verifies that DeleteTopic returns 404 Not Found when the topic does not exist or is already deleted.
+        /// </summary>
+        [Fact]
+        public async Task DeleteTopic_WhenNotFound_ReturnsNotFound()
+        {
+            _mockService.Setup(s => s.DeleteTopicAsync(99, "test-user"))
+                .ReturnsAsync(false);
+
+            SetUser("test-user");
+
+            var result = await _controller.DeleteTopic(99);
+
+            Assert.IsType<NotFoundObjectResult>(result);
+        }
+
+        /// <summary>
+        /// Verifies that DeleteTopic returns 403 Forbidden when the user is not the author.
+        /// </summary>
+        [Fact]
+        public async Task DeleteTopic_WhenUnauthorized_ReturnsForbidden()
+        {
+            _mockService.Setup(s => s.DeleteTopicAsync(1, "test-user"))
+                .ThrowsAsync(new UnauthorizedAccessException("Not the author"));
+
+            SetUser("test-user");
+
+            var result = await _controller.DeleteTopic(1);
+
+            var statusCodeResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal(403, statusCodeResult.StatusCode);
         }
 
         #endregion
