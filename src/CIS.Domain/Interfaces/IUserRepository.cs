@@ -6,5 +6,6 @@ namespace CIS.Domain.Interfaces
     {
         Task<User?> GetByStringIdAsync(string id);
         Task<bool> ExistsAsync(string id);
+        Task<User?> GetByLoginAsync(string login);
     }
 }
