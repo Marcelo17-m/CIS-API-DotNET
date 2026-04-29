@@ -1,10 +1,7 @@
 using CIS.API.Configuration;
 using CIS.API.Middleware;
-using CIS.API.Configuration;
-using CIS.API.Middleware;
 using CIS.Application.Interfaces;
 using CIS.Application.Services;
-using CIS.Domain.Interfaces;
 using CIS.Infrastructure.Persistence;
 using CIS.Infrastructure.MongoDb;
 using CIS.Infrastructure.MongoDb.Persistence;
@@ -70,24 +67,22 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
-
 /// <summary>
-/// Registers the persistence infrastructure according to the configured database provider.
-/// Uses MongoDB repositories when DatabaseProvider is MongoDB; otherwise uses the default MySQL/EF Core infrastructure.
+/// Registers persistence infrastructure (MySQL or MongoDB) based on configuration.
 /// </summary>
 void AddPersistenceInfrastructure(IServiceCollection services, IConfiguration configuration)
 {
     var dbProvider = configuration["DatabaseProvider"] ?? "MySQL";
-
     if (dbProvider.Equals("MongoDB", StringComparison.OrdinalIgnoreCase))
-    {
         services.AddMongoInfrastructure(configuration);
-    }
     else
-    {
         services.AddInfrastructure(configuration);
-    }
 }
+//Registros necesarios para el DI
+AddPersistenceInfrastructure(builder.Services, builder.Configuration);
+builder.Services.AddScoped<ITopicService, TopicService>();
+builder.Services.AddScoped<IIdeaService, IdeaService>();
+builder.Services.AddScoped<IVoteService, VoteService>();
 
 
 // JWT Auth
@@ -111,15 +106,11 @@ using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetService<CisDbContext>();
     if (dbContext != null)
-    {
         dbContext.Database.Migrate();
-    }
 
     var mongoContext = scope.ServiceProvider.GetService<MongoDbContext>();
     if (mongoContext != null)
-    {
         await mongoContext.EnsureCollectionsCreatedAsync();
-    }
 }
 #endregion
 
@@ -132,10 +123,7 @@ app.MapScalarApiReference(options =>
 
 app.UseHttpsRedirection();
 app.UseAuthentication();
-
-// Maintenance middleware 
 app.UseMiddleware<MaintenanceMiddleware>();
-
 app.UseAuthorization();
 app.MapControllers();
 

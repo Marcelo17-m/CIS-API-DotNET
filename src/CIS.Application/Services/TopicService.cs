@@ -24,20 +24,20 @@ namespace CIS.Application.Services
         /// Creates a new topic associated with an authenticated author.
         /// </summary>
         /// <param name="request">Topic data payload.</param>
-        /// <param name="authorId">Authenticated user ID from JWT.</param>
+        /// <param name="login">Authenticated user login from JWT.</param>
         /// <returns>The created topic response DTO.</returns>
-        public async Task<TopicResponse> CreateTopicAsync(TopicRequest request, string authorId)
+        public async Task<TopicResponse> CreateTopicAsync(TopicRequest request, string login)
         {
-            var userExists = await _userRepo.ExistsAsync(authorId);
-            if (!userExists)
-                throw new KeyNotFoundException($"User '{authorId}' not found.");
+            var user = await _userRepo.GetByLoginAsync(login);
+            if (user == null)
+                throw new KeyNotFoundException($"User '{login}' not found.");
 
             var topic = new Topic
             {
                 Title = request.Title,
                 Description = request.Description ?? string.Empty,
                 CreatedAt = DateTime.UtcNow,
-                AuthorId = authorId,
+                AuthorId = user.Id,
                 Active = true
             };
 
@@ -51,6 +51,72 @@ namespace CIS.Application.Services
                 CreatedAt = topic.CreatedAt,
                 AuthorId = topic.AuthorId
             };
+        }
+
+        /// <summary>
+        /// Updates an existing topic (title and/or description). Only the author can update.
+        /// </summary>
+        /// <param name="id">Topic ID.</param>
+        /// <param name="request">Updated topic data (title required, description optional).</param>
+        /// <param name="login">Authenticated user login from JWT.</param>
+        /// <returns>Updated TopicResponse, or null if not found/inactive.</returns>
+        public async Task<TopicResponse?> UpdateTopicAsync(int id, TopicRequest request, string login)
+        {
+            var user = await _userRepo.GetByLoginAsync(login);
+            if (user == null)
+                throw new KeyNotFoundException($"User '{login}' not found.");
+
+            var topic = await _topicRepo.GetByIdAsync(id);
+            if (topic == null || !topic.Active)
+                return null;
+
+            if (topic.AuthorId != user.Id)
+                throw new UnauthorizedAccessException("You are not the author of this topic");
+
+            if (string.IsNullOrWhiteSpace(request.Title))
+                throw new ArgumentException("ECIS-TOPIC-001: Title is required");
+            if (request.Title.Length > 100)
+                throw new ArgumentException("ECIS-TOPIC-002: Title exceeds max length");
+            if (request.Description != null && request.Description.Length > 500)
+                throw new ArgumentException("ECIS-TOPIC-003: Description exceeds max length");
+
+            topic.Title = request.Title;
+            topic.Description = request.Description ?? string.Empty;
+
+            await _topicRepo.UpdateAsync(topic);
+
+            return new TopicResponse
+            {
+                Id = topic.Id,
+                Title = topic.Title,
+                Description = topic.Description,
+                CreatedAt = topic.CreatedAt,
+                AuthorId = topic.AuthorId
+            };
+        }
+
+        /// <summary>
+        /// Soft deletes a topic (sets Active = false). Only the author can delete.
+        /// </summary>
+        /// <param name="id">Topic ID.</param>
+        /// <param name="login">Authenticated user login from JWT.</param>
+        /// <returns>True if deleted, false if not found/inactive.</returns>
+        public async Task<bool> DeleteTopicAsync(int id, string login)
+        {
+            var user = await _userRepo.GetByLoginAsync(login);
+            if (user == null)
+                throw new KeyNotFoundException($"User '{login}' not found.");
+
+            var topic = await _topicRepo.GetByIdAsync(id);
+            if (topic == null || !topic.Active)
+                return false;
+
+            if (topic.AuthorId != user.Id)
+                throw new UnauthorizedAccessException("You are not the author of this topic");
+
+            topic.Active = false;
+            await _topicRepo.UpdateAsync(topic);
+            return true;
         }
 
         #endregion
