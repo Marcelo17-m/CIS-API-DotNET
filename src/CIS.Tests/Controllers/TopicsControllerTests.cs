@@ -305,8 +305,9 @@ namespace CIS.Tests.Controllers
             var result = await _controller.DeleteTopic(1);
 
             var okResult = Assert.IsType<OkObjectResult>(result);
-            var message = okResult.Value as dynamic;
-            Assert.Equal("Topic deleted successfully", message?.message);
+            var value = okResult.Value!;
+            var message = value.GetType().GetProperty("message")?.GetValue(value)?.ToString();
+            Assert.Equal("Topic deleted successfully", message);
         }
 
         /// <summary>

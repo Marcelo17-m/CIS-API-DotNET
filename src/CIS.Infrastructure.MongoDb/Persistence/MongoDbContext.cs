@@ -21,12 +21,12 @@ namespace CIS.Infrastructure.MongoDb.Persistence
         public static readonly string IdeasCollection = "ideas";
         public static readonly string VotesCollection = "votes";
 
-        public MongoDbContext(IConfiguration configuration)
+        public MongoDbContext(IConfiguration configuration, string? databaseName = null)
         {
             var connectionString = configuration.GetConnectionString("CisMongoDb");
             var mongoUrl = new MongoUrl(connectionString);
             var client = new MongoClient(mongoUrl);
-            _database = client.GetDatabase(mongoUrl.DatabaseName ?? "cis_db");
+            _database = client.GetDatabase(databaseName ?? mongoUrl.DatabaseName ?? "cis_db");
         }
 
         public IMongoCollection<T> GetCollection<T>(string name)

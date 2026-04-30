@@ -171,9 +171,17 @@ namespace CIS.WebAPI.Controllers
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
+            try {
             var result = await _ideaService.UpdateIdeaAsync(id, request, userId);
             if (result == null) return NotFound(new { error = "Idea not found" });
             return Ok(result);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(403, new { error = ex.Message });
+            }
+
+            
         }
 
         #endregion
