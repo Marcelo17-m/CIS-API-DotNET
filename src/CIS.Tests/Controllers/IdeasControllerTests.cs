@@ -368,7 +368,7 @@ namespace CIS.Tests.Controllers
             SetUser(TestUserId);
             var result = await _controller.UpdateIdea(1, request);
 
-            Assert.IsType<BadRequestObjectResult>(result.Result);
+            Assert.IsType<NotFoundObjectResult>(result.Result);
         }
 
 
@@ -404,7 +404,7 @@ namespace CIS.Tests.Controllers
             SetUser(TestUserId);
             var result = await _controller.UpdateIdea(1, request);
 
-            var objResult = Assert.IsType<ObjectResult>(result);
+            var objResult = Assert.IsType<ObjectResult>(result.Result);
             Assert.Equal(403, objResult.StatusCode);
         }
 
