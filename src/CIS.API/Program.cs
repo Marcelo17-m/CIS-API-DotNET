@@ -18,6 +18,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
+AddPersistenceInfrastructure(builder.Services, builder.Configuration);
+
 // Maintenance options
 builder.Services.Configure<MaintenanceOptions>(
     builder.Configuration.GetSection(MaintenanceOptions.SectionName));
@@ -78,8 +80,7 @@ void AddPersistenceInfrastructure(IServiceCollection services, IConfiguration co
     else
         services.AddInfrastructure(configuration);
 }
-//Registros necesarios para el DI
-AddPersistenceInfrastructure(builder.Services, builder.Configuration);
+
 builder.Services.AddScoped<ITopicService, TopicService>();
 builder.Services.AddScoped<IIdeaService, IdeaService>();
 builder.Services.AddScoped<IVoteService, VoteService>();
