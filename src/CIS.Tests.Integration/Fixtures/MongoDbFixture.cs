@@ -19,12 +19,11 @@ namespace CIS.Tests.Integration.Fixtures
         {
             MongoDbContext.ConfigureMappings();
 
-            // authSource=admin es obligatorio cuando usas el usuario root de MongoDB
             var testConnectionString = 
-                $"mongodb://admin:cispassword123@localhost:27017/{_databaseName}?authSource=admin";
+                $"mongodb://cis_user:cis_user_pass@localhost:27017/{_databaseName}?authSource=cis_db";
     
             const string clientString = 
-                "mongodb://admin:cispassword123@localhost:27017/?authSource=admin";
+                "mongodb://cis_user:cis_user_pass@localhost:27017/?authSource=cis_db";
 
             var config = new ConfigurationBuilder()
                 .AddInMemoryCollection(new Dictionary<string, string?>
