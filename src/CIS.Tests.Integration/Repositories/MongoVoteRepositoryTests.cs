@@ -119,10 +119,10 @@ namespace CIS.Tests.Integration.Repositories
         {
             var vote = new Vote
             {
-                Id      = 50,
-                UserId  = "user-integrity",
-                IdeaId  = 50,
-                Value   = 1,
+                Id = 50,
+                UserId = "user-integrity",
+                IdeaId = 50,
+                Value = 1,
                 VotedAt = new DateTime(2026, 4, 28, 10, 0, 0, DateTimeKind.Utc)
             };
 
@@ -134,6 +134,89 @@ namespace CIS.Tests.Integration.Repositories
             Assert.Equal("user-integrity", result.UserId);
             Assert.Equal(1, result.Value);
             Assert.Equal(new DateTime(2026, 4, 28, 10, 0, 0, DateTimeKind.Utc), result.VotedAt);
+        }
+
+        #endregion
+
+        #region Vote Behavior & Consistency Tests
+
+        /// <summary>
+        /// Validates that updating a vote (e.g., from upvote to downvote)
+        /// correctly updates the overall score of the idea.
+        /// Ensures vote modifications are reflected in aggregations.
+        /// </summary>
+        [Fact]
+        public async Task UpdateAsync_UserChangesVote_ShouldReflectInScore()
+        {
+            var vote = new Vote { Id = 110, UserId = "user-1", IdeaId = 500, Value = 1 };
+            await _repo.AddAsync(vote);
+
+            vote.Value = -1;
+            await _repo.UpdateAsync(vote);
+
+            var score = await _repo.GetScoreByIdeaAsync(500);
+
+            Assert.Equal(-1, score);
+        }
+
+        /// <summary>
+        /// Validates that the system prevents or handles duplicate votes
+        /// from the same user on the same idea.
+        /// Ensures vote uniqueness constraints are respected.
+        /// </summary>
+        [Fact]
+        public async Task AddAsync_SameUserSameIdea_ShouldNotDuplicateVote()
+        {
+            var vote1 = new Vote { Id = 120, UserId = "user-dup", IdeaId = 600, Value = 1 };
+            var vote2 = new Vote { Id = 121, UserId = "user-dup", IdeaId = 600, Value = -1 };
+
+            await _repo.AddAsync(vote1);
+            await _repo.AddAsync(vote2);
+
+            var allVotes = await _repo.GetAllAsync();
+            var userVotes = allVotes.Where(v => v.UserId == "user-dup" && v.IdeaId == 600);
+
+            Assert.Single(userVotes); // Adjust depending on business rule
+        }
+
+        /// <summary>
+        /// Validates that the score calculation remains consistent
+        /// after multiple vote operations, including updates.
+        /// Ensures aggregation logic is reliable under state changes.
+        /// </summary>
+        [Fact]
+        public async Task Score_ShouldRemainConsistent_AfterMultipleOperations()
+        {
+            await _repo.AddAsync(new Vote { Id = 130, UserId = "u1", IdeaId = 700, Value = 1 });
+            await _repo.AddAsync(new Vote { Id = 131, UserId = "u2", IdeaId = 700, Value = 1 });
+            await _repo.AddAsync(new Vote { Id = 132, UserId = "u3", IdeaId = 700, Value = -1 });
+
+            var score1 = await _repo.GetScoreByIdeaAsync(700);
+            Assert.Equal(1, score1);
+
+            var vote = await _repo.GetByIdAsync(132);
+            vote!.Value = 1;
+            await _repo.UpdateAsync(vote);
+
+            var score2 = await _repo.GetScoreByIdeaAsync(700);
+            Assert.Equal(3, score2);
+        }
+
+        /// <summary>
+        /// Validates that upvote and downvote counts are consistent
+        /// with the calculated score (score = upvotes - downvotes).
+        /// Ensures internal aggregation methods are aligned.
+        /// </summary>
+        [Fact]
+        public async Task Counts_ShouldMatchScore()
+        {
+            await _repo.AddAsync(new Vote { Id = 140, UserId = "u1", IdeaId = 800, Value = 1 });
+            await _repo.AddAsync(new Vote { Id = 141, UserId = "u2", IdeaId = 800, Value = -1 });
+
+            var (upvotes, downvotes) = await _repo.GetCountsByIdeaAsync(800);
+            var score = await _repo.GetScoreByIdeaAsync(800);
+
+            Assert.Equal(upvotes - downvotes, score);
         }
 
         #endregion
