@@ -108,5 +108,96 @@ namespace CIS.Tests.Integration.Repositories
 
         #endregion
 
+        #region Document Integrity Tests
+        
+        /// <summary>
+        /// Validates that all fields of an Idea document are persisted correctly in MongoDB.
+        /// Ensures no data is lost or transformed during serialization/deserialization.
+        /// </summary>
+        [Fact]
+        public async Task AddAsync_ShouldPersistAllFields()
+        {
+            var idea = new Idea
+            {
+                Id = 200,
+                Title = "Full Field Idea",
+                Description = "Complete description",
+                TopicId = 5,
+                AuthorId = "author-guid-abc",
+                Active = true,
+                CreatedAt = new DateTime(2026, 4, 28, 10, 0, 0, DateTimeKind.Utc)
+            };
+
+            await _repo.AddAsync(idea);
+            var result = await _repo.GetByIdAsync(200);
+
+            Assert.NotNull(result);
+            Assert.Equal("Full Field Idea", result!.Title);
+            Assert.Equal("Complete description", result.Description);
+            Assert.Equal(5, result.TopicId);
+            Assert.Equal("author-guid-abc", result.AuthorId);
+            Assert.True(result.Active);
+            Assert.Equal(new DateTime(2026, 4, 28, 10, 0, 0, DateTimeKind.Utc), result.CreatedAt);
+        }
+
+        #endregion
+
+        #region Soft Delete Validation Tests
+
+        /// <summary>
+        /// Validates that setting Active = false hides the idea from GetAllActiveAsync
+        /// but does NOT remove it from the database (soft delete behavior).
+        /// </summary>
+        [Fact]
+        public async Task UpdateAsync_SoftDelete_ShouldHideFromActiveButKeepInDb()
+        {
+            var idea = new Idea
+            {
+                Id = 201,
+                Title = "Soft Delete Idea",
+                Description = "Should be hidden",
+                Active = true
+            };
+            await _repo.AddAsync(idea);
+
+            idea.Active = false;
+            await _repo.UpdateAsync(idea);
+
+            var activeIdeas = await _repo.GetAllActiveAsync();
+            Assert.DoesNotContain(activeIdeas, i => i.Id == 201);
+
+            var inDb = await _repo.GetByIdAsync(201);
+            Assert.NotNull(inDb);
+            Assert.False(inDb!.Active);
+        }
+
+        /// <summary>
+        /// Validates that reactivating an idea (Active = true) makes it visible again
+        /// in GetAllActiveAsync after it was soft-deleted.
+        /// </summary>
+        [Fact]
+        public async Task UpdateAsync_Reactivate_ShouldMakeVisibleInActive()
+        {
+            var idea = new Idea
+            {
+                Id = 202,
+                Title = "Reactivate Idea",
+                Description = "Should be visible again",
+                Active = false
+            };
+            await _repo.AddAsync(idea);
+
+            var beforeReactivation = await _repo.GetAllActiveAsync();
+            Assert.DoesNotContain(beforeReactivation, i => i.Id == 202);
+
+            idea.Active = true;
+            await _repo.UpdateAsync(idea);
+
+            var afterReactivation = await _repo.GetAllActiveAsync();
+            Assert.Contains(afterReactivation, i => i.Id == 202);
+        }
+
+        #endregion
+
     }
 }
