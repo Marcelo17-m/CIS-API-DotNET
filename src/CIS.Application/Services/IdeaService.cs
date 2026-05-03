@@ -76,18 +76,18 @@ namespace CIS.Application.Services
         /// <param name="request">Idea creation payload.</param>
         /// <param name="authorId">Authenticated user ID from JWT.</param>
         /// <returns>The created idea as DTO.</returns>
-        public async Task<IdeaDto> CreateIdeaAsync(IdeaRequest request, string authorId)
+        public async Task<IdeaDto> CreateIdeaAsync(IdeaRequest request, string login)
         {
-            var userExists = await _userRepo.ExistsAsync(authorId);
-            if (!userExists)
-                throw new KeyNotFoundException($"User '{authorId}' not found.");
+            var user = await _userRepo.GetByLoginAsync(login);
+            if (user is null)
+                throw new KeyNotFoundException($"User '{login}' not found.");
 
             var idea = new Idea
             {
                 Title = request.Title,
                 Description = request.Description,
                 TopicId = request.TopicId,
-                AuthorId = authorId,
+                AuthorId = user.Id,
                 CreatedAt = DateTime.UtcNow,
                 Votes = new List<Vote>()
             };
@@ -104,11 +104,16 @@ namespace CIS.Application.Services
         /// <param name="id">Idea identifier.</param>
         /// <param name="userId">Authenticated user ID from JWT.</param>
         /// <returns>True if the idea was successfully deleted, false otherwise.</returns>
-        public async Task<bool> DeleteIdeaAsync(int id, string userId)
+        public async Task<bool> DeleteIdeaAsync(int id, string login)
         {
+            var user = await _userRepo.GetByLoginAsync(login);
+            if (user is null)
+                throw new KeyNotFoundException($"User '{login}' not found.");
+
             var idea = await _ideaRepo.GetByIdAsync(id);
             if (idea is null || !idea.Active) return false;
-            if (idea.AuthorId != userId) 
+
+            if (idea.AuthorId != user.Id)
                 throw new UnauthorizedAccessException("You can only disable your own ideas.");
 
             idea.Active = false;
@@ -116,12 +121,16 @@ namespace CIS.Application.Services
             return true;
         }
 
-        public async Task<IdeaDto?> UpdateIdeaAsync(int id, UpdateIdeaRequest request, string userId)
+        public async Task<IdeaDto?> UpdateIdeaAsync(int id, UpdateIdeaRequest request, string login)
         {
+            var user = await _userRepo.GetByLoginAsync(login);
+            if (user is null)
+                throw new KeyNotFoundException($"User '{login}' not found.");
+
             var idea = await _ideaRepo.GetByIdAsync(id);
             if (idea is null || !idea.Active) return null;
-            
-            if (idea.AuthorId != userId) 
+
+            if (idea.AuthorId != user.Id)
                 throw new UnauthorizedAccessException("You can only update your own ideas.");
 
             if (request.Title is not null)
@@ -134,7 +143,6 @@ namespace CIS.Application.Services
                 idea.TopicId = request.TopicId.Value;
 
             await _ideaRepo.UpdateAsync(idea);
-            
             return MapToDto(idea);
         }
 

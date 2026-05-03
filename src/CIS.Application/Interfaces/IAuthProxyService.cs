@@ -12,6 +12,6 @@ namespace CIS.Application.Interfaces
         Task<LoginResponse> LoginAsync(LoginRequest request);
 
         /// <summary>Forwards registration data to Java API and returns the created user.</summary>
-        Task<object> RegisterAsync(RegisterRequest request);
+        Task RegisterAsync(RegisterRequest request);
     }
 }
