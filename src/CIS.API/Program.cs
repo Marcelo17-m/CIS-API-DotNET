@@ -18,6 +18,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
+// Register proxy service for authentication
+builder.Services.AddScoped<IAuthProxyService, AuthProxyService>();
 AddPersistenceInfrastructure(builder.Services, builder.Configuration);
 
 // Maintenance options
@@ -101,6 +103,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 var app = builder.Build();
+
 
 #region Database Migrations
 using (var scope = app.Services.CreateScope())
