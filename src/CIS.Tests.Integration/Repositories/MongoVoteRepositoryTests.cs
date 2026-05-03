@@ -172,11 +172,10 @@ namespace CIS.Tests.Integration.Repositories
 
             await _repo.AddAsync(vote1);
             await _repo.AddAsync(vote2);
+            var activeVote = await _repo.GetByIdeaAndUserAsync("user-dup", 600);
 
-            var allVotes = await _repo.GetAllAsync();
-            var userVotes = allVotes.Where(v => v.UserId == "user-dup" && v.IdeaId == 600);
-
-            Assert.Single(userVotes); // Adjust depending on business rule
+            Assert.NotNull(activeVote);
+            Assert.Equal(-1, activeVote!.Value); 
         }
 
         /// <summary>

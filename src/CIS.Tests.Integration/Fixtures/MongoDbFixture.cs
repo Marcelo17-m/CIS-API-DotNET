@@ -20,10 +20,10 @@ namespace CIS.Tests.Integration.Fixtures
             MongoDbContext.ConfigureMappings();
 
             var testConnectionString = 
-                $"mongodb://cis_user:cis_user_pass@localhost:27017/{_databaseName}?authSource=cis_db";
+                $"mongodb://admin:cispassword123@localhost:27017/{_databaseName}?authSource=admin";
     
             const string clientString = 
-                "mongodb://cis_user:cis_user_pass@localhost:27017/?authSource=cis_db";
+                "mongodb://admin:cispassword123@localhost:27017/?authSource=admin";
 
             var config = new ConfigurationBuilder()
                 .AddInMemoryCollection(new Dictionary<string, string?>
