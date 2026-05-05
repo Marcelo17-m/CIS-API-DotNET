@@ -32,12 +32,25 @@ namespace CIS.Infrastructure.MongoDb.Repositories
 
         public async Task AddAsync(Vote vote)
         {
-            if (vote.Id <= 0)
-            {
-                vote.Id = await GetNextIdAsync();
-            }
+            var filter = Builders<Vote>.Filter.And(
+                Builders<Vote>.Filter.Eq(v => v.UserId, vote.UserId),
+                Builders<Vote>.Filter.Eq(v => v.IdeaId, vote.IdeaId)
+            );
 
-            await _votes.InsertOneAsync(vote);
+            var existing = await _votes.Find(filter).FirstOrDefaultAsync();
+
+            if (existing == null)
+            {
+                await _votes.InsertOneAsync(vote);
+            }
+            else
+            {
+                var update = Builders<Vote>.Update
+                    .Set(v => v.Value, vote.Value)
+                    .Set(v => v.VotedAt, vote.VotedAt);
+
+                await _votes.UpdateOneAsync(filter, update);
+            }
         }
 
         public async Task UpdateAsync(Vote vote)

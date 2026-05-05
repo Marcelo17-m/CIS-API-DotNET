@@ -5,16 +5,8 @@ namespace CIS.Application.DTOs
     /// </summary>
     public class RegisterRequest
     {
-        /// <summary>Desired username (login).</summary>
-        public string Login { get; set; } = string.Empty;
-
-        /// <summary>User's password (plain text, will be forwarded to Java API).</summary>
+        public string Login    { get; set; } = string.Empty;
+        public string Name     { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
-
-        /// <summary>Full name of the user.</summary>
-        public string Name { get; set; } = string.Empty;
-
-        /// <summary>Email address of the user.</summary>
-        public string Email { get; set; } = string.Empty;
     }
 }

@@ -1,6 +1,8 @@
 using System;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Threading.Tasks;
 using CIS.Application.DTOs;
 using CIS.Application.Interfaces;
@@ -16,6 +18,11 @@ namespace CIS.Application.Services
         private readonly HttpClient _httpClient;
         private readonly string _baseUrl;
 
+        private static readonly JsonSerializerOptions _jsonOptions = new()
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        };
+
         /// <summary>
         /// Initializes a new instance of the <see cref="AuthProxyService"/> class.
         /// </summary>
@@ -23,7 +30,7 @@ namespace CIS.Application.Services
         public AuthProxyService(IConfiguration configuration)
         {
             _httpClient = new HttpClient();
-            _baseUrl = configuration["UsersApi:BaseUrl"] ?? "http://localhost:8080/api/v1";
+            _baseUrl = configuration["UsersApi:BaseUrl"] ?? "http://localhost:8080";
         }
 
         #region IAuthProxyService implementation
@@ -31,25 +38,43 @@ namespace CIS.Application.Services
         /// <inheritdoc />
         public async Task<LoginResponse> LoginAsync(LoginRequest request)
         {
-            var response = await _httpClient.PostAsJsonAsync($"{_baseUrl}/auth/login", request);
-            response.EnsureSuccessStatusCode();
+            var payload = new
+            {
+                login = request.Login,
+                password = request.Password
+            };
 
-            var result = await response.Content.ReadFromJsonAsync<LoginResponse>()
-                ?? throw new InvalidOperationException("Failed to deserialize login response: null result.");
+            var response = await _httpClient.PostAsJsonAsync(
+                $"{_baseUrl}/auth/login", payload, _jsonOptions);
 
-            return result;
+            if (!response.IsSuccessStatusCode)
+                throw new HttpRequestException(
+                    $"Error {(int)response.StatusCode}",
+                    inner: null,
+                    statusCode: response.StatusCode);
+
+            return await response.Content.ReadFromJsonAsync<LoginResponse>(_jsonOptions)
+                ?? throw new InvalidOperationException("Null login response.");
         }
 
         /// <inheritdoc />
-        public async Task<object> RegisterAsync(RegisterRequest request)
+        public async Task RegisterAsync(RegisterRequest request)
         {
-            var response = await _httpClient.PostAsJsonAsync($"{_baseUrl}/users", request);
-            response.EnsureSuccessStatusCode();
+            var payload = new
+            {
+                name     = request.Name,
+                login    = request.Login,
+                password = request.Password
+            };
 
-            var result = await response.Content.ReadFromJsonAsync<object>()
-                ?? throw new InvalidOperationException("Failed to deserialize register response: null result.");
+            var response = await _httpClient.PostAsJsonAsync(
+                $"{_baseUrl}/auth/register", payload, _jsonOptions);
 
-            return result;
+            if (!response.IsSuccessStatusCode)
+                throw new HttpRequestException(
+                    $"Error {(int)response.StatusCode}",
+                    inner: null,
+                    statusCode: response.StatusCode);
         }
 
         #endregion
