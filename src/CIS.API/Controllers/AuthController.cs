@@ -1,4 +1,6 @@
 using System;
+using System.Net;
+using Microsoft.AspNetCore.Http;
 using System.Threading.Tasks;
 using CIS.Application.DTOs;
 using CIS.Application.Interfaces;
@@ -38,7 +40,7 @@ namespace CIS.WebAPI.Controllers
                 var result = await _authProxy.LoginAsync(request);
                 return Ok(result);
             }
-            catch (HttpRequestException ex) when (ex.Message.Contains("401"))
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
             {
                 return Unauthorized(new { error = "Invalid credentials" });
             }
@@ -58,14 +60,22 @@ namespace CIS.WebAPI.Controllers
         /// <param name="request">User registration data (login, password, name, email).</param>
         /// <returns>The created user object (201 Created) or 400 if error.</returns>
         [HttpPost("register")]
-        [ProducesResponseType(typeof(object), 201)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(400)]
         public async Task<IActionResult> Register([FromBody] RegisterRequest request)
         {
             try
             {
-                var result = await _authProxy.RegisterAsync(request);
-                return StatusCode(201, result);
+                await _authProxy.RegisterAsync(request);
+                return NoContent(); 
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
+            {
+                return Conflict(new { error = "Login already exists" });
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
+            {
+                return BadRequest(new { error = "Invalid password format" });
             }
             catch (Exception ex)
             {

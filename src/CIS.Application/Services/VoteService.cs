@@ -37,7 +37,7 @@ namespace CIS.Application.Services
         /// <returns>A <see cref="VoteResultDto"/> with the action taken and updated score.</returns>
         /// <exception cref="ArgumentException">Thrown when value is not +1 or -1.</exception>
         /// <exception cref="KeyNotFoundException">Thrown when the idea does not exist.</exception>
-        public async Task<VoteResultDto?> CastVoteAsync(int ideaId, string userId, int value)
+        public async Task<VoteResultDto?> CastVoteAsync(int ideaId, string login, int value)
         {
             if (value != 1 && value != -1)
                 throw new ArgumentException("Vote value must be either 1 (upvote) or -1 (downvote).");
@@ -45,18 +45,18 @@ namespace CIS.Application.Services
             var idea = await _ideaRepo.GetByIdAsync(ideaId)
                 ?? throw new KeyNotFoundException("Idea {ideaId} not found.");
 
-            var userExists = await _userRepo.ExistsAsync(userId);
-            if (!userExists)
-                throw new KeyNotFoundException($"User '{userId}' not found.");
+            var user = await _userRepo.GetByLoginAsync(login);
+            if (user is null)
+                throw new KeyNotFoundException($"User '{login}' not found.");
 
-            var existingVote = await _voteRepo.GetByIdeaAndUserAsync(userId, ideaId);
+            var existingVote = await _voteRepo.GetByIdeaAndUserAsync(user.Id, ideaId);
             string action;
 
             if (existingVote is null)
             {
                 await _voteRepo.AddAsync(new Vote
                 {
-                    UserId = userId,
+                    UserId = user.Id,
                     IdeaId = ideaId,
                     Value = value,
                     VotedAt = DateTime.UtcNow
@@ -122,14 +122,17 @@ namespace CIS.Application.Services
         /// <returns>A <see cref="VoteResultDto"/> with the action taken and updated score.</returns>
         /// <exception cref="ArgumentException">Thrown when value is not +1 or -1.</exception>
         /// <exception cref="InvalidOperationException">Thrown when vote already has that value.</exception>
-        public async Task<VoteResultDto?> UpdateVoteAsync(int ideaId, string userId, int newValue)
+        public async Task<VoteResultDto?> UpdateVoteAsync(int ideaId, string login, int newValue)
         {
             if (newValue != 1 && newValue != -1)
                 throw new ArgumentException("Vote value must be either 1 (upvote) or -1 (downvote).");
 
-            var existingVote = await _voteRepo.GetByIdeaAndUserAsync(userId, ideaId);
+            var user = await _userRepo.GetByLoginAsync(login)
+                ?? throw new KeyNotFoundException($"User '{login}' not found.");
+
+            var existingVote = await _voteRepo.GetByIdeaAndUserAsync(user.Id, ideaId);
             if (existingVote is null)
-                return await CastVoteAsync(ideaId, userId, newValue);
+                return await CastVoteAsync(ideaId, login, newValue);
 
             if (existingVote.Value == newValue)
                 throw new InvalidOperationException("Vote already has the same value. Use the DELETE to retract.");
