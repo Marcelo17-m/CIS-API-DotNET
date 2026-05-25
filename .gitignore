@@ -5,6 +5,8 @@
 *.suo
 *.user
 *.sln.docstates
+*.local.json
+.idea
 
 # Build results
 
@@ -43,6 +45,8 @@ x64/
 *.log
 *.svclog
 *.scc
+*.venv
+*venv
 
 # Visual C++ cache files
 ipch/
@@ -130,4 +134,5 @@ $RECYCLE.BIN/
 # Mac desktop service store files
 .DS_Store
 
-_NCrunch*
+
+.env

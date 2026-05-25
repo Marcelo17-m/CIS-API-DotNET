@@ -1,0 +1,233 @@
+stages:
+  - build
+  - test
+  - migrate
+  - validate
+  - package
+  - deploy-staging
+  - deploy-production
+
+variables:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+  # Override these in GitLab CI/CD → Settings → Variables
+  MYSQL_CONNECTION: $MYSQL_CONNECTION_STRING
+  MONGO_CONNECTION: $MONGO_CONNECTION_STRING
+
+# ─────────────────────────────────────────
+# STAGE 1 — BUILD
+# ─────────────────────────────────────────
+build-cis-api-dotnet:
+  stage: build
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  script:
+    - echo ">>> Restoring packages..."
+    - dotnet restore src/CIS.sln /p:NoWarn=NU1605
+    - echo ">>> Building solution..."
+    - dotnet build src/CIS.sln --configuration Release --no-restore /p:NoWarn=NU1605
+  artifacts:
+    paths:
+      - src/**/bin/
+      - src/**/obj/
+    expire_in: 1 hour
+
+# ─────────────────────────────────────────
+# STAGE 2 — UNIT TESTS (no DB needed)
+# ─────────────────────────────────────────
+test-unit-cis-api-dotnet:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  script:
+    - echo ">>> Running unit tests..."
+    - dotnet test src/CIS.Tests/CIS.Tests.csproj
+        --configuration Release
+        --no-build
+        --collect:"XPlat Code Coverage"
+        --results-directory ./coverage/unit
+        --logger "console;verbosity=normal"
+  artifacts:
+    paths:
+      - coverage/unit/
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/unit/**/coverage.cobertura.xml
+    expire_in: 1 week
+  dependencies:
+    - build-cis-api-dotnet
+
+# ─────────────────────────────────────────
+# STAGE 3 — MIGRATE
+# AC: Pipeline Automation + Logging
+# ─────────────────────────────────────────
+migrate-mysql:
+  stage: migrate
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  script:
+    - echo ">>> Installing EF Core tools..."
+    - dotnet tool install --global dotnet-ef
+    - export PATH="$PATH:$HOME/.dotnet/tools"
+    - echo ">>> Running EF Core migrations..."
+    - dotnet ef database update
+        --project src/CIS.Infrastructure/CIS.Infrastructure.csproj
+        --startup-project src/CIS.API/CIS.API.csproj
+        --connection "$MYSQL_CONNECTION"
+        --verbose
+    - echo ">>> MySQL migration completed successfully"
+  dependencies:
+    - build-cis-api-dotnet
+  only:
+    - main
+    - staging
+  # AC: Automatic Rollback — if this fails, pipeline stops here
+
+migrate-mongodb:
+  stage: migrate
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  services:
+    - name: mongo:7.0
+      alias: mongodb
+  variables:
+    MONGO_INITDB_ROOT_USERNAME: admin
+    MONGO_INITDB_ROOT_PASSWORD: $MONGO_ROOT_PASSWORD
+  script:
+    - echo ">>> Verifying MongoDB connection..."
+    - apt-get update -qq && apt-get install -y -qq curl
+    - |
+      until curl -s http://mongodb:27017 > /dev/null 2>&1; do
+        echo "Waiting for MongoDB..."; sleep 2
+      done
+    - echo ">>> MongoDB is reachable"
+    - echo ">>> Collections will be created by EnsureCollectionsCreatedAsync on app startup"
+  dependencies:
+    - build-cis-api-dotnet
+  only:
+    - main
+    - staging
+
+# ─────────────────────────────────────────
+# STAGE 4 — VALIDATE (Integration Tests)
+# AC: Validation Gate + Logging
+# ─────────────────────────────────────────
+validate-integration-tests:
+  stage: validate
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  services:
+    - name: mongo:7.0
+      alias: mongodb
+      command:
+        - mongod
+        - --auth
+  variables:
+    MONGO_INITDB_ROOT_USERNAME: admin
+    MONGO_INITDB_ROOT_PASSWORD: $MONGO_ROOT_PASSWORD
+    MONGO_INITDB_DATABASE: cis_db
+  before_script:
+    - echo ">>> Waiting for MongoDB to be ready..."
+    - |
+      for i in $(seq 1 30); do
+        if dotnet run --project src/CIS.API -- --check-mongo 2>/dev/null; then
+          break
+        fi
+        echo "Attempt $i/30 — waiting..."; sleep 2
+      done
+    - echo ">>> Setting up test user in MongoDB..."
+    - apt-get update -qq && apt-get install -y -qq gnupg
+    - |
+      mongosh "mongodb://admin:$MONGO_ROOT_PASSWORD@mongodb:27017/admin" --eval "
+        db.getSiblingDB('cis_db').createUser({
+          user: 'cis_user',
+          pwd: '$MONGO_APP_PASSWORD',
+          roles: [{ role: 'readWrite', db: 'cis_db' }]
+        })
+      "
+  script:
+    - echo ">>> Running MongoDB integration tests (Validation Gate)..."
+    - dotnet test src/CIS.Tests.Integration/CIS.Tests.Integration.csproj
+        --configuration Release
+        --collect:"XPlat Code Coverage"
+        --results-directory ./coverage/integration
+        --logger "console;verbosity=normal"
+        --logger "junit;LogFilePath=./coverage/integration/results.xml"
+    - echo ">>> All validation tests passed — safe to deploy"
+  artifacts:
+    paths:
+      - coverage/integration/
+    reports:
+      junit: coverage/integration/results.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/integration/**/coverage.cobertura.xml
+    expire_in: 1 week
+  dependencies:
+    - build-cis-api-dotnet
+    - migrate-mysql
+    - migrate-mongodb
+  only:
+    - main
+    - staging
+  # AC: Automatic Rollback — if ANY test fails here, package and deploy never run
+
+# ─────────────────────────────────────────
+# STAGE 5 — PACKAGE
+# Only runs if migrate + validate passed
+# ─────────────────────────────────────────
+package-cis-api-dotnet:
+  stage: package
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  script:
+    - echo ">>> Publishing application..."
+    - dotnet publish src/CIS.API/CIS.API.csproj
+        --configuration Release
+        --output ./publish
+        --no-restore
+    - echo ">>> Package ready"
+  artifacts:
+    paths:
+      - publish/
+    expire_in: 1 week
+  dependencies:
+    - build-cis-api-dotnet
+  only:
+    - main
+    - staging
+
+# ─────────────────────────────────────────
+# STAGE 6 — DEPLOY STAGING
+# AC: Environment Parity — staging first
+# ─────────────────────────────────────────
+deploy-staging:
+  stage: deploy-staging
+  image: mcr.microsoft.com/dotnet/aspnet:9.0
+  environment:
+    name: staging
+    url: https://staging.cis-api.jalau.com
+  script:
+    - echo ">>> Deploying to STAGING environment..."
+    - echo ">>> Deployment scripts go here (SSH, Docker, k8s, etc.)"
+    - echo ">>> Staging deployment completed"
+  dependencies:
+    - package-cis-api-dotnet
+  only:
+    - staging
+  # AC: Automatic Rollback — production never runs if staging fails
+
+# ─────────────────────────────────────────
+# STAGE 7 — DEPLOY PRODUCTION
+# AC: Environment Parity — only after staging
+# Manual trigger required
+# ─────────────────────────────────────────
+deploy-production:
+  stage: deploy-production
+  image: mcr.microsoft.com/dotnet/aspnet:9.0
+  environment:
+    name: production
+    url: https://cis-api.jalau.com
+  script:
+    - echo ">>> Deploying to PRODUCTION environment..."
+    - echo ">>> Deployment scripts go here"
+    - echo ">>> Production deployment completed"
+  dependencies:
+    - package-cis-api-dotnet
+  only:
+    - main

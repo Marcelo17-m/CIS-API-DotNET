@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\CIS.Application\CIS.Application.csproj" />
     <ProjectReference Include="..\CIS.Infrastructure\CIS.Infrastructure.csproj" />
+    <ProjectReference Include="..\CIS.Infrastructure.MongoDb\CIS.Infrastructure.MongoDb.csproj" />
   </ItemGroup>
 
 </Project>

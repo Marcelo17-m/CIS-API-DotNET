@@ -8,6 +8,7 @@ namespace CIS.Application.DTOs
         public string AuthorName { get; set; } = string.Empty;
         public int TopicId { get; set; }
         public int VoteCount { get; set; }
+        public int Score { get; set; }
         public DateTime CreatedAt { get; set; }
     }
 

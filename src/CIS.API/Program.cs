@@ -1,7 +1,10 @@
+using CIS.API.Configuration;
+using CIS.API.Middleware;
 using CIS.Application.Interfaces;
 using CIS.Application.Services;
-using CIS.Domain.Interfaces;
 using CIS.Infrastructure.Persistence;
+using CIS.Infrastructure.MongoDb;
+using CIS.Infrastructure.MongoDb.Persistence;
 using CIS.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -14,6 +17,14 @@ using System.Text;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+
+// Register proxy service for authentication
+builder.Services.AddScoped<IAuthProxyService, AuthProxyService>();
+AddPersistenceInfrastructure(builder.Services, builder.Configuration);
+
+// Maintenance options
+builder.Services.Configure<MaintenanceOptions>(
+    builder.Configuration.GetSection(MaintenanceOptions.SectionName));
 
 // OpenAPI
 builder.Services.AddOpenApi(options =>
@@ -60,20 +71,22 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
-// DB Context
-var connectionString = builder.Configuration.GetConnectionString("CisDatabase");
-builder.Services.AddDbContext<CisDbContext>(options =>
-    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+/// <summary>
+/// Registers persistence infrastructure (MySQL or MongoDB) based on configuration.
+/// </summary>
+void AddPersistenceInfrastructure(IServiceCollection services, IConfiguration configuration)
+{
+    var dbProvider = configuration["DatabaseProvider"] ?? "MySQL";
+    if (dbProvider.Equals("MongoDB", StringComparison.OrdinalIgnoreCase))
+        services.AddMongoInfrastructure(configuration);
+    else
+        services.AddInfrastructure(configuration);
+}
 
-// Repositories
-builder.Services.AddScoped<ITopicRepository, TopicRepository>();
-builder.Services.AddScoped<IIdeaRepository, IdeaRepository>();
-builder.Services.AddScoped<IVoteRepository, VoteRepository>();
-
-// Services
 builder.Services.AddScoped<ITopicService, TopicService>();
 builder.Services.AddScoped<IIdeaService, IdeaService>();
 builder.Services.AddScoped<IVoteService, VoteService>();
+
 
 // JWT Auth
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -91,6 +104,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 var app = builder.Build();
 
+
+#region Database Migrations
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetService<CisDbContext>();
+    if (dbContext != null)
+        dbContext.Database.Migrate();
+
+    var mongoContext = scope.ServiceProvider.GetService<MongoDbContext>();
+    if (mongoContext != null)
+        await mongoContext.EnsureCollectionsCreatedAsync();
+}
+#endregion
+
 app.MapOpenApi();
 app.MapScalarApiReference(options =>
 {
@@ -100,6 +127,7 @@ app.MapScalarApiReference(options =>
 
 app.UseHttpsRedirection();
 app.UseAuthentication();
+app.UseMiddleware<MaintenanceMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 
